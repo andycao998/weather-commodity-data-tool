@@ -1,0 +1,43 @@
+services:
+  postgres_db:
+    image: postgres:17
+    container_name: weather_commodity_postgres_db
+    restart: unless-stopped
+    user: postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: team2pass
+      POSTGRES_DB: weather_commodity_db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 5s
+      retries: 6
+    volumes:
+      - pgdata:/var/lib/postgresql/data 
+  weather_commodity: 
+    build: ./weather_commodity
+    container_name: weather_commodity
+    command: >
+      sh -c "python manage.py makemigrations && python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    volumes: 
+      - ./weather_commodity:/app
+    ports:
+      - "8001:8000"
+    depends_on: 
+      postgres_db:
+        condition: service_healthy
+    restart: unless-stopped
+  nginx:
+    image: nginx:stable
+    container_name: weather_commodity_nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+      - ./weather_commodity:/app
+    depends_on: 
+      - weather_commodity
+
+volumes:
+  pgdata:
