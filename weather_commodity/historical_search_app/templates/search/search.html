@@ -1,16 +1,49 @@
-<!DOCTYPE html>
+{% extends "base.html" %}
 {% load static %}
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-</head>
-<body>
-    <h1>Hello World</h1>
-    <div id="map" style="height: 500px;"></div>
+{% block css %}
+<link rel="stylesheet" href="{% static 'css/search.css' %}">
+{% endblock %}
+{% block title %}
+Search
+{% endblock %}
+{% block content %}
+    <div id="map-wrapper">
+        <div id="map"></div>
+        <div id="sidebar">
+            <h2>Filters</h2>
+            <div class="field">
+                <label for="commodity-input">Commodity</label>
+                <select id="commodity-input" name="commodity-input">
+                    <option value=""></option>
+                    <option value="corn">Corn</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="temperature-input">Temperature</label>
+                <div class="field-row">
+                    <input id="temperature-input" name="temperature-input" type="number" step="0.1">
+
+                    <select id="temperature-unit-input" name="temperature-unit-input">
+                        <option value="°C">°C</option>
+                        <option value="°F">°F</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="precipitation-input">Precipitation</label>
+                <div class="field-row">
+                    <input id="precipitation-input" name="precipitation-input" type="number" step="0.1">
+
+                    <select id="precipitation-unit-input" name="precipitation-unit-input">
+                        <option value="mm">mm</option>
+                        <option value="in">in</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="{% static 'js/search.js' %}"></script>
-</body>
-</html>
+{% endblock %}
