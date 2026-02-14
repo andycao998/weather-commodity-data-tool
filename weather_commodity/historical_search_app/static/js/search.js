@@ -25,5 +25,8 @@ async function displayCornMap() {
 
 displayCornMap();
 
-L.marker([41.73727, -87.77734]).addTo(map).bindPopup("CHICAGO MIDWAY AIRPORT 3 SW, IL US<br>41.73727°, -87.77734°")
 L.marker([41.01805, -91.95463]).addTo(map).bindPopup("FAIRFIELD, IA US<br>41.01805°, -91.95463°")
+L.marker([42.7572, -95.5377]).addTo(map).bindPopup("CHEROKEE, IA US<br>42.7572°, -95.5377°")
+L.marker([42.88262, -91.83025]).addTo(map).bindPopup("FAYETTE, IA US<br>42.88262°, -91.83025°")
+L.marker([41.40248, -94.01466]).addTo(map).bindPopup("WINTERSET 4 N, IA US<br>41.40248°, -94.01466°")
+L.marker([41.3044, -95.3844]).addTo(map).bindPopup("OAKLAND, IA US<br>41.3044°, -95.3844°")
