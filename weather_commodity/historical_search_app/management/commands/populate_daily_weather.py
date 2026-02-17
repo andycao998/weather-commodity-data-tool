@@ -25,7 +25,7 @@ class Command(BaseCommand):
         url = "https://www.ncei.noaa.gov/cdo-web/api/v2/data?"
 
         headers = {
-            'token': "GMCZUuAHUWpoxCMvkioycbcYkKcTUogz" # Define a .env file and place your API key there
+            'token': "PASTE TOKEN HERE" # Define a .env file and place your API key there
         }
 
         all_results = []
