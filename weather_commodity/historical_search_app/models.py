@@ -15,3 +15,18 @@ class DailyWeather(models.Model):
         constraints = [
             UniqueConstraint(fields=['station_id', 'date'], name='unique_station_date')
         ]
+
+class CommodityPrice(models.Model):
+    symbol = models.CharField(max_length=10)
+    name = models.CharField(max_length=50)
+    date = models.DateField()
+    open = models.FloatField()
+    close = models.FloatField()
+    high = models.FloatField()
+    low = models.FloatField()
+    volume = models.BigIntegerField(null=True)
+
+    class Meta:
+        constraints = [
+            UniqueConstraint(fields=['symbol', 'date'], name='unique_symbol_date')
+        ]
