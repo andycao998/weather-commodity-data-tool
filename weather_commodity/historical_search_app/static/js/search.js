@@ -5,6 +5,19 @@ var tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
 }).addTo(map);
 
+document.getElementById("commodity-input").addEventListener("change", function() {
+    selectCommodity(this.options[this.selectedIndex].text);
+})
+
+function selectCommodity(commodity) {
+    console.log(commodity);
+    if (commodity === "Corn") {
+        displayCornMap();
+        map.setView([42,-92.5], 5)
+        displayCornMarkers();
+    }
+}
+
 function style() {
     return {
         fillColor: "#0F52BA",
@@ -23,10 +36,31 @@ async function displayCornMap() {
     }).addTo(map);
 }
 
-displayCornMap();
+function displayCornMarkers() {
+    L.marker([41.01805, -91.95463]).addTo(map).bindPopup(`
+        <b>FAIRFIELD, IA US</b><br>
+        41.01805°, -91.95463°<br>
+        <a href="">Explore</a>
+    `)
+    L.marker([42.7572, -95.5377]).addTo(map).bindPopup(`
+        <b>CHEROKEE, IA US</b><br>
+        42.7572°, -95.5377°<br>
+        <a href="">Explore</a>
+    `)
+    L.marker([42.88262, -91.83025]).addTo(map).bindPopup(`
+        <b>FAYETTE, IA US</b><br>
+        42.88262°, -91.83025°<br>
+        <a href="">Explore</a>
+    `)
+    L.marker([41.40248, -94.01466]).addTo(map).bindPopup(`
+        <b>WINTERSET 4 N, IA US</b><br>
+        41.40248°, -94.01466°<br>
+        <a href="">Explore</a>
+    `)
+    L.marker([41.3044, -95.3844]).addTo(map).bindPopup(`
+        <b>OAKLAND, IA US</b><br>
+        41.3044°, -95.3844°<br>
+        <a href="">Explore</a>
+    `)
+}
 
-L.marker([41.01805, -91.95463]).addTo(map).bindPopup("FAIRFIELD, IA US<br>41.01805°, -91.95463°")
-L.marker([42.7572, -95.5377]).addTo(map).bindPopup("CHEROKEE, IA US<br>42.7572°, -95.5377°")
-L.marker([42.88262, -91.83025]).addTo(map).bindPopup("FAYETTE, IA US<br>42.88262°, -91.83025°")
-L.marker([41.40248, -94.01466]).addTo(map).bindPopup("WINTERSET 4 N, IA US<br>41.40248°, -94.01466°")
-L.marker([41.3044, -95.3844]).addTo(map).bindPopup("OAKLAND, IA US<br>41.3044°, -95.3844°")
