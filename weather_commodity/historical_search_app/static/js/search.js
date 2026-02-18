@@ -10,7 +10,6 @@ document.getElementById("commodity-input").addEventListener("change", function()
 })
 
 function selectCommodity(commodity) {
-    console.log(commodity);
     if (commodity === "Corn") {
         displayCornMap();
         map.setView([42,-92.5], 5)
@@ -49,8 +48,22 @@ function displayCornMarkers() {
         const marker = L.marker([location.lat, location.long]).addTo(map).bindPopup(`
             <b>${location.name}</b><br>
             ${location.lat}°, ${location.long}°<br>
-            <a href="">Explore</a>
-        `)
+            <a href="" class="data-link">Explore</a>
+        `);
+
+        marker.on("popupopen", function(e) {
+            const popup = e.popup.getElement();
+            const link = popup.querySelector(".data-link");
+
+            const temp = document.getElementById("temperature-input").value;
+            const temp_unit = document.getElementById("temperature-unit-input").value;
+            const prcp = document.getElementById("precipitation-input").value;
+            const prcp_unit = document.getElementById("precipitation-unit-input").value;
+
+            console.log(temp);
+
+            link.href = `/data/?station=${location.station}&station_name=${location.name}&temp=${temp}&temp_unit=${temp_unit}&precip=${prcp}&precip_unit=${prcp_unit}&cmd_ticker=ZC%3DF&cmd_name=Corn`;
+        })
     })
 }
 
