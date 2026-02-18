@@ -16,15 +16,17 @@ class DailyWeather(models.Model):
             UniqueConstraint(fields=['station_id', 'date'], name='unique_station_date')
         ]
 
-class DailyCommodity(models.Model):
-    cmd_ticker = models.CharField(max_length=50)
+class CommodityPrice(models.Model):
+    symbol = models.CharField(max_length=10)
+    name = models.CharField(max_length=50)
     date = models.DateField()
-    open = models.FloatField(null=True, blank=True)
-    high = models.FloatField(null=True, blank=True)
-    low = models.FloatField(null=True, blank=True)
-    close = models.FloatField(null=True, blank=True)
-    volume = models.FloatField(null=True, blank=True)
+    open = models.FloatField()
+    close = models.FloatField()
+    high = models.FloatField()
+    low = models.FloatField()
+    volume = models.BigIntegerField(null=True)
 
     class Meta:
-        constraints = [UniqueConstraint(fields=['cmd_ticker', 'date'], name='unique_cmd_date')
-]
+        constraints = [
+            UniqueConstraint(fields=['symbol', 'date'], name='unique_symbol_date')
+        ]

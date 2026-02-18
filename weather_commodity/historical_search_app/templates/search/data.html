@@ -6,15 +6,15 @@
 Data
 {% endblock %}
 {% block content %}
-<div style=";">
+<div>
     <div>
         <h3>Station: {{ station_name }}</h3>
         <ul>
-            <li>Commodity: {{ cmd_ticker }}</li>
+            <li>Commodity: {{ cmd_name }}, {{ cmd_ticker }}</li>
             <li>Temperature: {{ temp }}{{ temp_unit }} ({{ target_temperature }}C ± {{ temperature_tolerance }}C)</li>
-            <li>Precipitation: {{ precip }} {{ precip_unit }} ({{ target_precipitation }}mm ± {{ precipipation_tolerance }}mm)</li>
+            <li>Precipitation: {{ precip }} {{ precip_unit }} ({{ target_precipitation }}mm ± {{ precipitation_tolerance }}mm)</li>
             <li><strong>{{ summary.total_weather_matches }}</strong> weather data points</li>
-            <li><strong>{{ summary.with_corn_data }}</strong> data points with {{ cmd_ticker }} data joined on date</li>
+            <li><strong>{{ summary.with_commodity_data }}</strong> data points with {{ cmd_name }} data joined on date</li>
         </ul>
     </div>
     <div>
@@ -22,16 +22,16 @@ Data
             <thead>
                 <tr>
                     <th>Date</th>
-                    <th>Average Temperatrure (°C)</th>
-                    <th>Temperature High(°C)</th>
-                    <th>Temperature Low (°C)</th>
-                    <th>Precipitation (mm)</th>
+                    <th>Average Temperature ({{ temp_unit }})</th>
+                    <th>Temperature High ({{ temp_unit }})</th>
+                    <th>Temperature Low ({{ temp_unit }})</th>
+                    <th>Precipitation ({{ precip_unit }})</th>
                     <th>Wind Speed (m/s)</th>
-                    <th>Snow (mm)</th>
-                    <th>CORN Open ($)</th>
-                    <th>CORN Close ($)</th>
-                    <th>CORN High ($)</th>
-                    <th>CORN Low ($)</th>
+                    <th>Snow ({{ precip_unit }})</th>
+                    <th>{{ cmd_name }} Open ($)</th>
+                    <th>{{ cmd_name }} Close ($)</th>
+                    <th>{{ cmd_name }} High ($)</th>
+                    <th>{{ cmd_name }} Low ($)</th>
                     <th>Volume</th>
                 </tr>
             </thead>
@@ -45,11 +45,11 @@ Data
                     <td>{{ row.prcp|default_if_none:"—" }}</td>
                     <td>{{ row.awnd|default_if_none:"—" }}</td>
                     <td>{{ row.snow|default_if_none:"—" }}</td>
-                    <td>{{ row.corn_open|default_if_none:"—" }}</td>
-                    <td>{{ row.corn_close|default_if_none:"—" }}</td>
-                    <td>{{ row.corn_high|default_if_none:"—" }}</td>
-                    <td>{{ row.corn_low|default_if_none:"—" }}</td>
-                    <td>{{ row.corn_volume|default_if_none:"—" }}</td>
+                    <td>{{ row.commodity_open|default_if_none:"—" }}</td>
+                    <td>{{ row.commodity_close|default_if_none:"—" }}</td>
+                    <td>{{ row.commodity_high|default_if_none:"—" }}</td>
+                    <td>{{ row.commodity_low|default_if_none:"—" }}</td>
+                    <td>{{ row.commodity_volume|default_if_none:"—" }}</td>
                 </tr>
                 {% endfor %}
             </tbody>

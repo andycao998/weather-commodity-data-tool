@@ -5,6 +5,18 @@ var tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
 }).addTo(map);
 
+document.getElementById("commodity-input").addEventListener("change", function() {
+    selectCommodity(this.options[this.selectedIndex].text);
+})
+
+function selectCommodity(commodity) {
+    if (commodity === "Corn") {
+        displayCornMap();
+        map.setView([42,-92.5], 5)
+        displayCornMarkers();
+    }
+}
+
 function style() {
     return {
         fillColor: "#0F52BA",
@@ -23,10 +35,35 @@ async function displayCornMap() {
     }).addTo(map);
 }
 
-displayCornMap();
+function displayCornMarkers() {
+    const locations = [
+        {name:"FAIRFIELD, IA US", station: "GHCND:USC00132789", lat:41.01805, long:-91.95463},
+        {name:"CHEROKEE, IA US", station: "GHCND:USC00131442", lat:42.7572, long:-95.537},
+        {name:"FAYETTE, IA US", station: "GHCND:USC00132864", lat:42.88262, long:-91.83025},
+        {name:"WINTERSET 4 N, IA US", station: "GHCND:USC00139132", lat:41.40248, long:-94.01466},
+        {name:"OAKLAND, IA US", station: "GHCND:USC00136151", lat:41.3044, long:-95.3844}
+    ]
 
-L.marker([41.01805, -91.95463]).addTo(map).bindPopup("FAIRFIELD, IA US<br>41.01805°, -91.95463°")
-L.marker([42.7572, -95.5377]).addTo(map).bindPopup("CHEROKEE, IA US<br>42.7572°, -95.5377°")
-L.marker([42.88262, -91.83025]).addTo(map).bindPopup("FAYETTE, IA US<br>42.88262°, -91.83025°")
-L.marker([41.40248, -94.01466]).addTo(map).bindPopup("WINTERSET 4 N, IA US<br>41.40248°, -94.01466°")
-L.marker([41.3044, -95.3844]).addTo(map).bindPopup("OAKLAND, IA US<br>41.3044°, -95.3844°")
+    locations.forEach(location => {
+        const marker = L.marker([location.lat, location.long]).addTo(map).bindPopup(`
+            <b>${location.name}</b><br>
+            ${location.lat}°, ${location.long}°<br>
+            <a href="" class="data-link">Explore</a>
+        `);
+
+        marker.on("popupopen", function(e) {
+            const popup = e.popup.getElement();
+            const link = popup.querySelector(".data-link");
+
+            const temp = document.getElementById("temperature-input").value;
+            const temp_unit = document.getElementById("temperature-unit-input").value;
+            const prcp = document.getElementById("precipitation-input").value;
+            const prcp_unit = document.getElementById("precipitation-unit-input").value;
+
+            console.log(temp);
+
+            link.href = `/data/?station=${location.station}&station_name=${location.name}&temp=${temp}&temp_unit=${temp_unit}&precip=${prcp}&precip_unit=${prcp_unit}&cmd_ticker=ZC%3DF&cmd_name=Corn`;
+        })
+    })
+}
+
