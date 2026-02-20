@@ -6,8 +6,36 @@
                 <a style="text-decoration: none; color: inherit; font-weight: 500;">About</a>
             </div>
             <div style="display: inline-flex; gap:1rem; align-items: baseline;">
+            {% if user.is_authenticated %}
                 <a style="text-decoration: none; color: inherit; font-weight: 500;" href="{% url 'search' %}">Commodities</a>
                 <a style="text-decoration: none; color: inherit; font-weight: 500;">Timeline</a>
+                <div style="display: inline-flex; color: #2f79a6; ">
+                    <p style="margin:10px; font-weight:500;">{{ user.get_username }}</p>
+                    <sl-dropdown>
+                        <sl-button variant="default" size="medium" circle slot="trigger">
+                            <sl-icon name="person-circle" label="Settings"></sl-icon>
+                        </sl-button>
+                        <sl-menu style="display:flex; flex-direction:column; justify-content:start;">
+                            <sl-menu-item>
+                                <a style="text-decoration: none; color: inherit;" href = "{% url 'edit_profile' %}">                    
+                                    <sl-icon slot="prefix" name="gear"></sl-icon>
+                                    Edit Profile
+                                </a>
+                            </sl-menu-item>                    
+                            <sl-divider></sl-divider>
+                            <sl-menu-item>
+                                <a style="text-decoration: none; color: inherit;" href = "{% url 'logout' %}">                    
+                                    <sl-icon slot="prefix" name="power"></sl-icon>
+                                    Logout
+                                </a>
+                            </sl-menu-item>  
+                        </sl-menu>
+                    </sl-dropdown>
+                </div>
+            {% else %}
+                <a style="text-decoration: none; color: inherit;" href="{% url 'login' %}" id="login">Login</a>
+                <a style="text-decoration: none; color: inherit;" href="{% url 'register' %}" id="register">Register</a>
+            {% endif %}
             </div>
         </div>
     </nav>
