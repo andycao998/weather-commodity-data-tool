@@ -6,9 +6,6 @@ from historical_search_app.models import DailyWeather, CommodityPrice
 def search(request):
     return render(request, 'search/search.html')
 
-def intro_page(request):
-    return render(request, 'search/intropage.html')
-
 def data(request):
     station = request.GET.get('station')
     station_name = request.GET.get('station_name', station)

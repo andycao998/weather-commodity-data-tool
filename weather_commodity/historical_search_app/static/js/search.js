@@ -62,7 +62,7 @@ function displayCornMarkers() {
 
             console.log(temp);
 
-            link.href = `/data/?station=${location.station}&station_name=${location.name}&temp=${temp}&temp_unit=${temp_unit}&precip=${prcp}&precip_unit=${prcp_unit}&cmd_ticker=ZC%3DF&cmd_name=Corn`;
+            link.href = `/search/data/?station=${location.station}&station_name=${location.name}&temp=${temp}&temp_unit=${temp_unit}&precip=${prcp}&precip_unit=${prcp_unit}&cmd_ticker=ZC%3DF&cmd_name=Corn`;
         })
     })
 }
