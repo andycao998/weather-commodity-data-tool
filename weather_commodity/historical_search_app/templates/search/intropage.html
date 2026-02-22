@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}
+Intro
+{% endblock  %}
+{% block css %}
+<link rel="stylesheet" href="{% static 'css/intro.css' %}">
+{% endblock %}
+
+{% block content %}
+    
+    <div class="body-content">
+
+    <!-- LEFT INFO BOX -->
+        <div class="about">
+            <h1>Info</h1>
+            <p>
+            Information about weather and commodities, the data we have collected,
+            and the equations we are using that came from the data.
+            </p>
+        </div>
+
+    <!-- RIGHT SIDE PLACEHOLDER -->
+        <div class="example-section">
+            <h2>Example of our data at work</h2>
+            <div class="chart-placeholder"></div>
+        </div>
+
+        </div>
+
+        <div class="explore-container">
+            <button class="explore-btn">EXPLORE</button>
+        </div>
+{% endblock %}
+        
