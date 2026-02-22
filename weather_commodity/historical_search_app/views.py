@@ -166,13 +166,16 @@ def calculate_gdd(df):
     df['GDD'] = ((df['tmax'] + df['tmin']) / 2) - 10
 
 def get_prcp_normals(location):
-    station = ms.stations.nearby(location, limit=20).reset_index()
-    station = station.iloc[0]
-    # ts = ms.daily(location, 1991, 2020)
-    ts = ms.normals(station['id'], 1991, 2020).fetch()
-    # prcp_df = ts['prcp']
-    print(ts)
-    # for _, station in stations.iterrows():
+    stations = ms.stations.nearby(location, limit=10).reset_index()
+    # station = station.iloc[0]
+    # # ts = ms.daily(location, 1991, 2020)
+    # ts = ms.normals(station['id'], 1991, 2020).fetch()
+    # # prcp_df = ts['prcp']
+    # print(ts)
+    for i, station in stations.iterrows():
+        ts = ms.normals(station['id'], 1991, 2020).fetch()
+        if ts is not None and 'prcp' in ts.columns:
+            print(ts[['prcp']])
         # ts = ms.normals(ms.Station(id='KI630'), 1991, 2020)
     # return ts.fetch()[['prcp']]
 
