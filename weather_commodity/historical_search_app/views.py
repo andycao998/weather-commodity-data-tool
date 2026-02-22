@@ -1,7 +1,9 @@
 from django.shortcuts import render
 from django.db.models import F, FloatField, ExpressionWrapper
 from historical_search_app.models import DailyWeather, CommodityPrice
-
+from datetime import date
+import meteostat as ms
+import pandas as pd
 
 def search(request):
     return render(request, 'search/search.html')
@@ -121,3 +123,75 @@ def get_data(station_id, target_temperature, temp_unit, target_precipitation, pr
     }
 
     return results, combined_data
+
+def fetch_data(request):
+    year = int(request.GET.get('year'))
+    lat = float(request.GET.get('lat'))
+    long = float(request.GET.get('long'))
+    name = request.GET.get('commodity')
+
+    location = ms.Point(lat, long)
+    start = date(year, 1, 1)
+    end = date(year, 12, 31)
+
+    stations = ms.stations.nearby(location, limit=3)
+
+    # ts = ms.daily(stations, start, end)
+    # df = ms.interpolate(ts, location).fetch().reset_index()
+    # df['time'] = pd.to_datetime(df['time']).dt.date
+    # df = df.set_index('time')
+
+    # planting_start, planting_end = get_planting_period(name, year)
+    # planting_df = df.loc[planting_start:planting_end]
+
+    # growth_start, growth_end = get_growth_period(name, year)
+    # growth_df = df.loc[growth_start:growth_end]
+
+    # pollination_start, pollination_end = get_pollination_period(name, year)
+    # pollination_df = df.loc[pollination_start:pollination_end]
+
+    # fill_start, fill_end = get_fill_period(name, year)
+    # fill_df = df.loc[fill_start:fill_end]
+
+    # harvest_start, harvest_end = get_harvest_period(name, year)
+    # harvest_df = df.loc[harvest_start:harvest_end]
+
+    # print(planting_df.head())
+    # print(pollination_df.head())
+    # print(get_prcp_normals(location))
+    get_prcp_normals(location)
+    return render(request, 'search/search.html')
+
+def calculate_gdd(df):
+    df['GDD'] = ((df['tmax'] + df['tmin']) / 2) - 10
+
+def get_prcp_normals(location):
+    station = ms.stations.nearby(location, limit=20).reset_index()
+    station = station.iloc[0]
+    # ts = ms.daily(location, 1991, 2020)
+    ts = ms.normals(station['id'], 1991, 2020).fetch()
+    # prcp_df = ts['prcp']
+    print(ts)
+    # for _, station in stations.iterrows():
+        # ts = ms.normals(ms.Station(id='KI630'), 1991, 2020)
+    # return ts.fetch()[['prcp']]
+
+def get_planting_period(commodity_name, year):
+    if commodity_name == 'corn':
+        return [date(year, 4, 14), date(year, 5, 7)]
+    
+def get_growth_period(commodity_name, year):
+    if commodity_name == 'corn':
+        return [date(year, 6, 1), date(year, 6, 30)]
+    
+def get_pollination_period(commodity_name, year):
+    if commodity_name == 'corn':
+        return [date(year, 7, 1), date(year, 7, 14)]
+    
+def get_fill_period(commodity_name, year):
+    if commodity_name == 'corn':
+        return [date(year, 7, 21), date(year, 9, 14)]
+    
+def get_harvest_period(commodity_name, year):
+    if commodity_name == 'corn':
+        return [date(year, 9, 14), date(year, 11, 14)]

@@ -5,6 +5,23 @@ var tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
 }).addTo(map);
 
+map.on('click', function(e) {
+    const lat = e.latlng.lat;
+    const long = e.latlng.lng;
+    const marker = L.marker(e.latlng).addTo(map);
+
+    marker.bindPopup(`${lat}°, ${long}°<br><a href="" class="data-link">Explore</a>`)
+    marker.on('popupopen', function(e) {
+        const popup = e.popup.getElement();
+        const link = popup.querySelector(".data-link");
+
+        const commodity = document.getElementById("commodity-input").value;
+        const year = 2025;
+
+        link.href = `/fetch-data/?commodity=${commodity}&year=${year}&lat=${lat}&long=${long}`;
+    })
+})
+
 document.getElementById("commodity-input").addEventListener("change", function() {
     selectCommodity(this.options[this.selectedIndex].text);
 })
