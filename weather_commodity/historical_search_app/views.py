@@ -136,48 +136,46 @@ def fetch_data(request):
 
     stations = ms.stations.nearby(location, limit=3)
 
-    # ts = ms.daily(stations, start, end)
-    # df = ms.interpolate(ts, location).fetch().reset_index()
-    # df['time'] = pd.to_datetime(df['time']).dt.date
-    # df = df.set_index('time')
+    ts = ms.daily(stations, start, end)
+    df = ms.interpolate(ts, location).fetch().reset_index()
+    df['time'] = pd.to_datetime(df['time']).dt.date
+    df = df.set_index('time')
 
-    # planting_start, planting_end = get_planting_period(name, year)
-    # planting_df = df.loc[planting_start:planting_end]
+    planting_start, planting_end = get_planting_period(name, year)
+    planting_df = df.loc[planting_start:planting_end]
 
-    # growth_start, growth_end = get_growth_period(name, year)
-    # growth_df = df.loc[growth_start:growth_end]
+    growth_start, growth_end = get_growth_period(name, year)
+    growth_df = df.loc[growth_start:growth_end]
 
-    # pollination_start, pollination_end = get_pollination_period(name, year)
-    # pollination_df = df.loc[pollination_start:pollination_end]
+    pollination_start, pollination_end = get_pollination_period(name, year)
+    pollination_df = df.loc[pollination_start:pollination_end]
 
-    # fill_start, fill_end = get_fill_period(name, year)
-    # fill_df = df.loc[fill_start:fill_end]
+    fill_start, fill_end = get_fill_period(name, year)
+    fill_df = df.loc[fill_start:fill_end]
 
-    # harvest_start, harvest_end = get_harvest_period(name, year)
-    # harvest_df = df.loc[harvest_start:harvest_end]
+    harvest_start, harvest_end = get_harvest_period(name, year)
+    harvest_df = df.loc[harvest_start:harvest_end]
 
-    # print(planting_df.head())
-    # print(pollination_df.head())
-    # print(get_prcp_normals(location))
-    get_prcp_normals(location)
+    print(planting_df.head())
+    print(pollination_df.head())
+    print(get_prcp_normals(location))
     return render(request, 'search/search.html')
 
-def calculate_gdd(df):
-    df['GDD'] = ((df['tmax'] + df['tmin']) / 2) - 10
+def calculate_gdd(commodity_name, df):
+    base_temp = 5
+    if commodity_name == 'corn':
+        base_temp = 10 # 10 degrees C = 50 degrees F
+    df['gdd'] = ((df['tmax'] + df['tmin']) / 2) - base_temp
 
 def get_prcp_normals(location):
     stations = ms.stations.nearby(location, limit=10).reset_index()
-    # station = station.iloc[0]
-    # # ts = ms.daily(location, 1991, 2020)
-    # ts = ms.normals(station['id'], 1991, 2020).fetch()
-    # # prcp_df = ts['prcp']
-    # print(ts)
-    for i, station in stations.iterrows():
+
+    for _, station in stations.iterrows():
         ts = ms.normals(station['id'], 1991, 2020).fetch()
         if ts is not None and 'prcp' in ts.columns:
-            print(ts[['prcp']])
-        # ts = ms.normals(ms.Station(id='KI630'), 1991, 2020)
-    # return ts.fetch()[['prcp']]
+            return ts[['prcp']]
+        
+    return None
 
 def get_planting_period(commodity_name, year):
     if commodity_name == 'corn':
