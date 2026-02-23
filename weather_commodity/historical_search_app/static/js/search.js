@@ -16,7 +16,7 @@ map.on('click', function(e) {
         const link = popup.querySelector(".data-link");
 
         const commodity = document.getElementById("commodity-input").value;
-        const year = 2025;
+        const year = 2020;
 
         link.href = `/fetch-data/?commodity=${commodity}&year=${year}&lat=${lat}&long=${long}`;
     })
