@@ -221,7 +221,7 @@ def get_station_data(location, start, end):
     for _, station in stations.iterrows():
         if station['start'] <= start:
             df = ms.daily(station['id'], start, end).fetch()
-            if df is not None and 'prcp' in df.columns and df['prcp'].notna().any():
+            if df is not None and 'prcp' in df.columns and df['prcp'].notna().any() and 'temp' in df.columns and df['temp'].notna().any():
                 break
     
     # Adjust indices
@@ -297,7 +297,7 @@ def get_prcp_normals(location, year):
     # Find normals from a station that had precipitation data
     for _, station in stations.iterrows():
         df = ms.normals(station['id'], 1991, 2020).fetch()
-        if df is not None and 'prcp' in df.columns and df['prcp'].notna().any():
+        if df is not None and 'prcp' in df.columns and df['prcp'].notna().any() and 'temp' in df.columns and df['temp'].notna().any():
             break
         
     # Convert monthly data to weeks to be used with other data
