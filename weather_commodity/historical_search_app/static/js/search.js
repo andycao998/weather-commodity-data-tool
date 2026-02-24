@@ -16,9 +16,14 @@ map.on('click', function(e) {
         const link = popup.querySelector(".data-link");
 
         const commodity = document.getElementById("commodity-input").value;
-        const year = 2020; // PLACEHOLDER
 
-        link.href = `/fetch-data/?commodity=${commodity}&year=${year}&lat=${lat}&long=${long}`;
+        if (commodity === "") {
+            link.text = "Please select a commodity first"
+        }
+        else {
+            const year = document.getElementById("year-input").value;
+            link.href = `/fetch-data/?commodity=${commodity}&year=${year}&lat=${lat}&long=${long}`;
+        }
     })
 })
 
