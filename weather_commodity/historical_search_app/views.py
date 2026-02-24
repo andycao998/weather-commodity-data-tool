@@ -9,7 +9,6 @@ import json
 def search(request):
     return render(request, 'search/search.html')
 
-
 def data(request):
     station = request.GET.get('station')
     station_name = request.GET.get('station_name', station)

@@ -22,7 +22,7 @@ map.on('click', function(e) {
         }
         else {
             const year = document.getElementById("year-input").value;
-            link.href = `/fetch-data/?commodity=${commodity}&year=${year}&lat=${lat}&long=${long}`;
+            link.href = `/search/fetch-data/?commodity=${commodity}&year=${year}&lat=${lat}&long=${long}`;
         }
     })
 })
@@ -50,7 +50,7 @@ function style() {
 }
 
 async function displayCornMap() {
-    const response = await fetch("static/media/corn_map.geojson");
+    const response = await fetch("/static/media/corn_map.geojson");
     const data = await response.json();
     L.geoJson(data, {
         style: style

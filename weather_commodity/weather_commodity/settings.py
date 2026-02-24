@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'historical_search_app',
+    'public_pages_app',
     'users_app'
 ]
 
