@@ -1,5 +1,5 @@
 from django.shortcuts import render
 
 # Create your views here.
-def landing_page(request):
-    return render(request, 'public/landingpage.html')
+def intro_page(request):
+    return render(request, 'public/intropage.html')
