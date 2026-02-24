@@ -7,7 +7,11 @@ Data
 {% endblock %}
 {% block content %}
 <div>
-    <div>
+    <div style="display:flex; justify-content:center;">
+        <sl-button id="save-search-btn" variant="primary">Save Search</sl-button>
+        <span id="save-status" style="font-weight: 500; display: none;"></span>
+    </div>
+    <!-- <div>
         <h3>Station: {{ station_name }}</h3>
         <ul>
             <li>Commodity: {{ cmd_name }}, {{ cmd_ticker }}</li>
@@ -16,9 +20,18 @@ Data
             <li><strong>{{ summary.total_weather_matches }}</strong> weather data points</li>
             <li><strong>{{ summary.with_commodity_data }}</strong> data points with {{ cmd_name }} data joined on date</li>
         </ul>
-    </div>
+    </div> -->
     <div>
-        <table>
+        <div style="width:100%; height:400px; margin-bottom: 40px;">
+            <canvas id="central-year-chart"></canvas>
+        </div>
+        <div style="width:100%; height:400px; margin-bottom: 40px;">
+            <canvas id="control-year-chart"></canvas>
+        </div>
+        <div style="width:100%; height:400px;">
+            <canvas id="prcp-correlation-chart"></canvas>
+        </div>
+        <!-- <table>
             <thead>
                 <tr>
                     <th>Date</th>
@@ -53,7 +66,287 @@ Data
                 </tr>
                 {% endfor %}
             </tbody>
-        </table>
+        </table> -->
     </div>
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+<script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom/dist/chartjs-plugin-zoom.min.js"></script>
+<script>
+    const ctx = document.getElementById("central-year-chart").getContext("2d");
+
+    new Chart(ctx, {
+        type: "bar",
+        data: {
+            labels: {{ labels|safe }},
+            datasets: [
+                {
+                    type: "bar",
+                    label: "Precipitation (mm)",
+                    data: {{ prcp }},
+                    borderWidth: 2,
+                    yAxisID: "yWeather",
+                },
+                {
+                    type: "line",
+                    label: "Average Temperature (C)",
+                    data: {{ temp }},
+                    borderWidth: 2,
+                    yAxisID: "yWeather",
+                },
+                {
+                    type: "line",
+                    label: "Closing Price",
+                    data: {{ close }},
+                    borderWidth: 2,
+                    yAxisID: "yPrice",
+                }
+            ]
+        },
+        options: {
+            plugins: {
+                title: {
+                    display: true,
+                    text: {{ title|safe }},
+                },
+                zoom: {
+                    pan: {
+                        enabled: true,
+                        mode: "x",
+                    },
+                    zoom: {
+                        wheel: {
+                            enabled: true,
+                        },
+                        pinch: {
+                            enabled: true,
+                        },
+                        mode: "x",
+                    },
+                    limits: {
+                        x: {
+                            min: "original",
+                            max: "original",
+                        },
+                    },
+                }
+            },
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: "index",
+                intersect: false,
+            },
+            scales: {
+                x: {
+                    type: "time",
+                },
+                yWeather: {
+                    type: "linear",
+                    position: "right",
+                    title: {
+                        display: true,
+                        text: "Temperature (C) / Precipitation (mm)",
+                    }
+                },
+                yPrice: {
+                    type: "linear",
+                    position: "left",
+                    title: {
+                        display: true,
+                        text: "Closing Price",
+                    },
+                    grid: {
+                        drawOnChartArea: false
+                    }
+                }
+            }
+        }
+    });
+
+    const ctx2 = document.getElementById("control-year-chart").getContext("2d");
+
+    new Chart(ctx2, {
+        type: "bar",
+        data: {
+            labels: {{ labels_control|safe }},
+            datasets: [
+                {
+                    type: "bar",
+                    label: "Precipitation (mm)",
+                    data: {{ prcp_control }},
+                    borderWidth: 2,
+                    yAxisID: "yWeather",
+                },
+                {
+                    type: "line",
+                    label: "Average Temperature (C)",
+                    data: {{ temp_control }},
+                    borderWidth: 2,
+                    yAxisID: "yWeather",
+                },
+                {
+                    type: "line",
+                    label: "Closing Price",
+                    data: {{ close_control }},
+                    borderWidth: 2,
+                    yAxisID: "yPrice",
+                }
+            ]
+        },
+        options: {
+            plugins: {
+                title: {
+                    display: true,
+                    text: {{ title_control|safe }},
+                },
+                zoom: {
+                    pan: {
+                        enabled: true,
+                        mode: "x",
+                    },
+                    zoom: {
+                        wheel: {
+                            enabled: true,
+                        },
+                        pinch: {
+                            enabled: true,
+                        },
+                        mode: "x",
+                    },
+                    limits: {
+                        x: {
+                            min: "original",
+                            max: "original",
+                        },
+                    },
+                }
+            },
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: "index",
+                intersect: false,
+            },
+            scales: {
+                x: {
+                    type: "time",
+                },
+                yWeather: {
+                    type: "linear",
+                    position: "right",
+                    title: {
+                        display: true,
+                        text: "Temperature (C) / Precipitation (mm)",
+                    }
+                },
+                yPrice: {
+                    type: "linear",
+                    position: "left",
+                    title: {
+                        display: true,
+                        text: "Closing Price",
+                    },
+                    grid: {
+                        drawOnChartArea: false
+                    }
+                }
+            }
+        }
+    });
+
+    const ctx3 = document.getElementById("prcp-correlation-chart").getContext("2d");
+
+    new Chart(ctx3, {
+        type: "bar",
+        data: {
+            labels: {{ corr_labels|safe }},
+            datasets: [
+                {
+                    type: "bar",
+                    label: "Precipitation (mm)",
+                    data: {{ corr_prcp }},
+                    borderWidth: 2,
+                    yAxisID: "yPrecipitation",
+                },
+                {
+                    type: "line",
+                    label: "Precipitation Normal (mm)",
+                    data: {{ corr_prcp_normals }},
+                    borderWidth: 2,
+                    yAxisID: "yPrecipitation",
+                },
+                {
+                    type: "line",
+                    label: "Closing Price",
+                    data: {{ corr_close }},
+                    borderWidth: 2,
+                    yAxisID: "yPrice",
+                }
+            ]
+        },
+        options: {
+            plugins: {
+                title: {
+                    display: true,
+                    text: {{ corr_title|safe }},
+                },
+                zoom: {
+                    pan: {
+                        enabled: true,
+                        mode: "x",
+                    },
+                    zoom: {
+                        wheel: {
+                            enabled: true,
+                        },
+                        pinch: {
+                            enabled: true,
+                        },
+                        mode: "x",
+                    },
+                    limits: {
+                        x: {
+                            min: "original",
+                            max: "original",
+                        },
+                    },
+                }
+            },
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: "index",
+                intersect: false,
+            },
+            scales: {
+                x: {
+                    type: "time",
+                },
+                yPrecipitation: {
+                    type: "linear",
+                    position: "right",
+                    title: {
+                        display: true,
+                        text: "Precipitation (mm)",
+                    }
+                },
+                yPrice: {
+                    type: "linear",
+                    position: "left",
+                    title: {
+                        display: true,
+                        text: "Closing Price",
+                    },
+                    grid: {
+                        drawOnChartArea: false
+                    }
+                }
+            }
+        }
+    });
+</script>
+<script src="{% static 'js/save-search.js' %}"></script>
 {% endblock %}

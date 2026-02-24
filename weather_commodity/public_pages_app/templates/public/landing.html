@@ -1,17 +1,13 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}
-Intro
+Landing
 {% endblock  %}
 {% block css %}
 <link rel="stylesheet" href="{% static 'css/intro.css' %}">
 {% endblock %}
-
 {% block content %}
-    
     <div class="body-content">
-
-    
         <div class="about">
             <h1>Info</h1>
             <p>
@@ -20,16 +16,22 @@ Intro
             </p>
         </div>
 
-    
         <div class="example-section">
-            <h2>Example of our data at work</h2>
-            <div class="chart-placeholder"></div>
+            <img src="{% static 'media/chart-sample-ss.png' %}" style="width:100%;">
         </div>
 
-        </div>
+        {% if user.is_authenticated %}
+            <div class="about">
+                <h3>Saved Searches</h3>
+                {% for search in saved_searches %}
+                    <a href="{{ search.saved_url }}">{{ search.saved_url }}</a>
+                {% endfor %}
+            </div>
+        {% endif %}
 
         <div class="explore-container">
-            <button class="explore-btn">EXPLORE</button>
+            <a href="{% url 'search' %}" style="background: #007FFF; border: 0; border-radius: 5px; color: white; padding: 10px; font-size: large;">Explore</a>
         </div>
+    </div>
 {% endblock %}
         
