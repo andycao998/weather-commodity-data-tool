@@ -172,7 +172,11 @@ def fetch_data(request):
     prcp_df = central_df.loc[planting_start:harvest_end]
     prcp_normals = get_prcp_normals(location, year)
     prcp_df = prcp_df.join(prcp_normals, how='left')
-    print(prcp_df.head(40))
+
+    central_df['temp'] = central_df['temp'].bfill()
+    control_df['temp'] = control_df['temp'].bfill()
+    prcp_df = prcp_df.bfill()
+    # print(prcp_df.head(40))
 
     # Organize and pass data to frontend charts
     context = {
@@ -195,15 +199,27 @@ def fetch_data(request):
 
     return render(request, 'search/data.html', context)
 
+def get_nearby_stations(location):
+    stations = ms.stations.nearby(location, radius=200000).reset_index()
+
+    # Get start attribute from inventory object and append to df
+    for i, station in stations.iterrows():
+        inv = ms.stations.inventory(station['id'])
+        stations.loc[i, 'start'] = inv.start
+
+    # Sort by oldest start dates
+    stations['start'] = pd.to_datetime(stations['start'])
+    stations.sort_values(by='start', inplace=True)
+    return stations
+
 def get_station_data(location, start, end):
     # Use nearby stations
-    stations = ms.stations.nearby(location, limit=10, radius=100000).reset_index()
+    stations = get_nearby_stations(location)
+    start = pd.Timestamp(year=start.year, month=1, day=1)
 
     # Find a station that has data for the start date and has basic temp and prcp data
     for _, station in stations.iterrows():
-        inv = ms.stations.inventory(station['id'])
-
-        if inv.start < start:
+        if station['start'] <= start:
             df = ms.daily(station['id'], start, end).fetch()
             if df is not None and 'prcp' in df.columns and df['prcp'].notna().any():
                 break
@@ -276,7 +292,7 @@ def calculate_gdd(commodity_name, df):
     df['gdd'] = ((df['tmax'] + df['tmin']) / 2) - base_temp
 
 def get_prcp_normals(location, year):
-    stations = ms.stations.nearby(location, limit=10, radius=100000).reset_index()
+    stations = get_nearby_stations(location)
 
     # Find normals from a station that had precipitation data
     for _, station in stations.iterrows():
@@ -286,7 +302,7 @@ def get_prcp_normals(location, year):
         
     # Convert monthly data to weeks to be used with other data
     df = df[['prcp']].reset_index()
-    df['prcp'] = df['prcp'] / 4.345 # Average number of weeks in a month
+    df['prcp'] = (df['prcp'] / 4.345).round(2) # Average number of weeks in a month
     df = df.rename(columns={'prcp': 'prcp_normal'})
     df['time'] = pd.to_datetime(dict(year=year, month=df['time'], day=1))
     df['time'] = df['time'].map(lambda x:
