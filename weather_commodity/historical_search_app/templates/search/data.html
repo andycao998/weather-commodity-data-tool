@@ -7,6 +7,10 @@ Data
 {% endblock %}
 {% block content %}
 <div>
+    <div style="display:flex; justify-content:center;">
+        <sl-button id="save-search-btn" variant="primary">Save Search</sl-button>
+        <span id="save-status" style="font-weight: 500; display: none;"></span>
+    </div>
     <!-- <div>
         <h3>Station: {{ station_name }}</h3>
         <ul>
@@ -344,4 +348,5 @@ Data
         }
     });
 </script>
+<script src="{% static 'js/save-search.js' %}"></script>
 {% endblock %}

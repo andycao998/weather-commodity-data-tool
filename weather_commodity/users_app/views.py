@@ -5,6 +5,8 @@ from users_app.forms.register_form import CustomRegisterForm
 from users_app.forms.login_form import CustomLoginForm
 from django.contrib.auth.views import PasswordResetView
 from django.urls import reverse_lazy
+from users_app.models import SavedSearches
+from django.http import JsonResponse
 # Create your views here.
 
 def login(request):
@@ -59,7 +61,22 @@ def edit_profile(request):
                 return redirect("/")
     return render(request, "registration/edit_profile.html")
 
+
+@login_required
+def save_search(request):
+    url = request.POST.get('saved_url')
+
+    if url:
+        if SavedSearches.objects.filter(user=request.user, saved_url=url).exists():
+            return JsonResponse({"status": "failed" ,"message": "Search already saved!"})
+        else:
+            SavedSearches.objects.create(user=request.user, saved_url=url)
+            return JsonResponse({"status": "success", "message": "Saved!"})
+    else:
+        return JsonResponse({"status": "failed" ,"message": "Invalid or missing url"})  
+    
 class CustomPasswordResetView(PasswordResetView):
     template_name = 'registration/reset_password.html'
     def get_success_url(self):
         return reverse_lazy('reset_password') + '?success=true'
+    
