@@ -16,7 +16,7 @@ map.on('click', function(e) {
         const link = popup.querySelector(".data-link");
 
         const commodity = document.getElementById("commodity-input").value;
-        const year = 2020;
+        const year = 2020; // PLACEHOLDER
 
         link.href = `/fetch-data/?commodity=${commodity}&year=${year}&lat=${lat}&long=${long}`;
     })
@@ -52,35 +52,36 @@ async function displayCornMap() {
     }).addTo(map);
 }
 
+// CURRENTLY UNUSED
 function displayCornMarkers() {
-    const locations = [
-        {name:"FAIRFIELD, IA US", station: "GHCND:USC00132789", lat:41.01805, long:-91.95463},
-        {name:"CHEROKEE, IA US", station: "GHCND:USC00131442", lat:42.7572, long:-95.537},
-        {name:"FAYETTE, IA US", station: "GHCND:USC00132864", lat:42.88262, long:-91.83025},
-        {name:"WINTERSET 4 N, IA US", station: "GHCND:USC00139132", lat:41.40248, long:-94.01466},
-        {name:"OAKLAND, IA US", station: "GHCND:USC00136151", lat:41.3044, long:-95.3844}
-    ]
+    // const locations = [
+    //     {name:"FAIRFIELD, IA US", station: "GHCND:USC00132789", lat:41.01805, long:-91.95463},
+    //     {name:"CHEROKEE, IA US", station: "GHCND:USC00131442", lat:42.7572, long:-95.537},
+    //     {name:"FAYETTE, IA US", station: "GHCND:USC00132864", lat:42.88262, long:-91.83025},
+    //     {name:"WINTERSET 4 N, IA US", station: "GHCND:USC00139132", lat:41.40248, long:-94.01466},
+    //     {name:"OAKLAND, IA US", station: "GHCND:USC00136151", lat:41.3044, long:-95.3844}
+    // ]
 
-    locations.forEach(location => {
-        const marker = L.marker([location.lat, location.long]).addTo(map).bindPopup(`
-            <b>${location.name}</b><br>
-            ${location.lat}°, ${location.long}°<br>
-            <a href="" class="data-link">Explore</a>
-        `);
+    // locations.forEach(location => {
+    //     const marker = L.marker([location.lat, location.long]).addTo(map).bindPopup(`
+    //         <b>${location.name}</b><br>
+    //         ${location.lat}°, ${location.long}°<br>
+    //         <a href="" class="data-link">Explore</a>
+    //     `);
 
-        marker.on("popupopen", function(e) {
-            const popup = e.popup.getElement();
-            const link = popup.querySelector(".data-link");
+    //     marker.on("popupopen", function(e) {
+    //         const popup = e.popup.getElement();
+    //         const link = popup.querySelector(".data-link");
 
-            const temp = document.getElementById("temperature-input").value;
-            const temp_unit = document.getElementById("temperature-unit-input").value;
-            const prcp = document.getElementById("precipitation-input").value;
-            const prcp_unit = document.getElementById("precipitation-unit-input").value;
+    //         const temp = document.getElementById("temperature-input").value;
+    //         const temp_unit = document.getElementById("temperature-unit-input").value;
+    //         const prcp = document.getElementById("precipitation-input").value;
+    //         const prcp_unit = document.getElementById("precipitation-unit-input").value;
 
-            console.log(temp);
+    //         console.log(temp);
 
-            link.href = `/data/?station=${location.station}&station_name=${location.name}&temp=${temp}&temp_unit=${temp_unit}&precip=${prcp}&precip_unit=${prcp_unit}&cmd_ticker=ZC%3DF&cmd_name=Corn`;
-        })
-    })
+    //         link.href = `/data/?station=${location.station}&station_name=${location.name}&temp=${temp}&temp_unit=${temp_unit}&precip=${prcp}&precip_unit=${prcp_unit}&cmd_ticker=ZC%3DF&cmd_name=Corn`;
+    //     })
+    // })
 }
 
