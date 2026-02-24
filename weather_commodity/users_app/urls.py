@@ -30,4 +30,7 @@ urlpatterns = [
             template_name='registration/reset_password_complete.html'
         ), 
         name='password_reset_complete'),
+    path('save_search/',
+        views.save_search,
+        name='save_search')
 ]
