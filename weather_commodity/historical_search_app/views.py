@@ -5,6 +5,7 @@ from datetime import date
 import meteostat as ms
 import pandas as pd
 import json
+import numpy as np
 
 def search(request):
     return render(request, 'search/search.html')
@@ -149,7 +150,8 @@ def fetch_data(request):
     lat = float(request.GET.get('lat'))
     long = float(request.GET.get('long'))
     name = request.GET.get('commodity')
-
+    stage = request.GET.get('stage', 'pollination')
+    variable = request.GET.get('variable', 'prcp')
     location = ms.Point(lat, long)
 
     # Adjust years on boundaries (e.g. 2000's 3-year range is 2000, 2001, 2002 instead of 1998, 1999, 2000)
@@ -162,38 +164,51 @@ def fetch_data(request):
     # Interpolate step if using multiple stations, but this is very slow
     # df = ms.interpolate(ts, location).fetch().reset_index()
 
-    central_df = join_weather_commodity_data(central_df)
-    control_df = join_weather_commodity_data(control_df)
+    # Charts #1 and #2 data
+    central_df, daily_df = join_weather_commodity_data(central_df)
+    control_df, _ = join_weather_commodity_data(control_df)
 
-    # Precipitation correlated data formatting
-    planting_start, _ = get_planting_period(name, year)
-    _, harvest_end = get_harvest_period(name, year)
-    prcp_df = central_df.loc[planting_start:harvest_end]
-    prcp_normals = get_prcp_normals(location, year)
-    prcp_df = prcp_df.join(prcp_normals, how='left')
-
-    central_df['temp'] = central_df['temp'].bfill()
-    control_df['temp'] = control_df['temp'].bfill()
-    prcp_df = prcp_df.bfill()
-    # print(prcp_df.head(40))
+    # Charts #3 and #4 data - overview and attempt at correlation
+    shown_df, corr_df, x1, y1, x2, y2, r, r2 = get_selected_variable_data(central_df, daily_df, name, year, location, variable, stage)
+    dataset_1, dataset_2, shown_title, var_data_type, var_data_label_1, var_data_label_2, var_data_label_scale, var_data_border_color_1, var_data_background_color_1, var_data_border_color_2, var_data_background_color_2, corr_title, var_corr, var_corr_label, var_corr_label_x, var_corr_label_y, var_corr_border_color, var_corr_background_color = get_selected_variable_labels(name, year, start, end, variable)
 
     # Organize and pass data to frontend charts
     context = {
-        'title': json.dumps(f'Corn and Weather Trends ({start.year}-{end.year})'),
+        'title': json.dumps(f'{name} and Weather Trends ({start.year}-{end.year})'),
         'labels': json.dumps(central_df.index.strftime('%Y-%m-%d').tolist()),
         'temp': central_df['temp'].tolist(),
         'prcp': central_df['prcp'].tolist(),
         'close': central_df['close'].tolist(),
-        'title_control': json.dumps(f'Corn and Weather Trends ({control_start.year})'),
+        'title_control': json.dumps(f'{name} and Weather Trends ({control_start.year})'),
         'labels_control': json.dumps(control_df.index.strftime('%Y-%m-%d').tolist()),
         'temp_control': control_df['temp'].tolist(),
         'prcp_control': control_df['prcp'].tolist(),
         'close_control': control_df['close'].tolist(),
-        'corr_title': json.dumps(f'Precipitation and Corn ({year})'),
-        'corr_labels': json.dumps(prcp_df.index.strftime('%Y-%m-%d').tolist()),
-        'corr_prcp': prcp_df['prcp'].tolist(),
-        'corr_close': prcp_df['close'].tolist(),
-        'corr_prcp_normals': prcp_df['prcp_normal'].tolist(),
+        'title_var': json.dumps(shown_title),
+        'labels_var': json.dumps(shown_df.index.strftime('%Y-%m-%d').tolist()),
+        'var_data_type': json.dumps(var_data_type),
+        'var_data_label_1': json.dumps(var_data_label_1),
+        'var_data_label_2': json.dumps(var_data_label_2),
+        'var_data_label_scale': json.dumps(var_data_label_scale),
+        'var_data_border_color_1': json.dumps(var_data_border_color_1),
+        'var_data_background_color_1': json.dumps(var_data_background_color_1),
+        'var_data_border_color_2': json.dumps(var_data_border_color_2),
+        'var_data_background_color_2': json.dumps(var_data_background_color_2),
+        'var_data_1': shown_df[dataset_1].tolist(),
+        'var_data_2': shown_df[dataset_2].tolist(),
+        'close_var': shown_df['close'].tolist(),
+        'title_corr': json.dumps(corr_title),
+        'var_corr': corr_df[var_corr].tolist(),
+        'var_corr_close': corr_df['close'].tolist(),
+        'var_corr_label': json.dumps(var_corr_label),
+        'var_corr_label_x': json.dumps(var_corr_label_x),
+        'var_corr_label_y': json.dumps(var_corr_label_y),
+        'var_corr_border_color': json.dumps(var_corr_border_color),
+        'var_corr_background_color': json.dumps(var_corr_background_color),
+        'x': [x1, x2],
+        'y': [y1, y2],
+        'rs': [round(r, 2), round(r2, 2)], 
+        'compare_years': True,
     }
 
     return render(request, 'search/data.html', context)
@@ -248,7 +263,7 @@ def join_weather_commodity_data(weather_df):
     combined_df = weather_df.join(commodity_df, how='left')
 
     # Backfill NaN prices
-    combined_df['close'] = combined_df['close'].bfill()
+    combined_df = combined_df.bfill()
 
     # Ensure index is of type datetime
     combined_df.index = pd.to_datetime(combined_df.index)
@@ -256,39 +271,206 @@ def join_weather_commodity_data(weather_df):
     # Take daily data and resample to weekly
     weekly_df = combined_df.resample('W').agg({
         'temp': 'mean',
+        'tmin': 'mean',
+        'tmax': 'mean',
         'prcp': 'sum',
         'close': 'last',
     })
-    weekly_df['temp'] = weekly_df['temp'].round(2)
+    weekly_df = weekly_df.round(2)
+    weekly_df = weekly_df.bfill()
 
-    return weekly_df
+    return weekly_df, combined_df
 
+def get_selected_variable_data(central_df, daily_df, name, year, location, variable='prcp', stage='pollination'):
+    # Get data depending on weather variable selection - both overview (show) and correlation charts
+    # x1, y1 ... for plotting regression line. r and r2 for correlation and determination coefficients
+    if variable == 'prcp':
+        shown_df = show_precipitation(central_df, name, year, location)
+        corr_df, x1, y1, x2, y2, r, r2 = correlate_precipitation(daily_df, stage)
+    elif variable == 'h_stress':
+        shown_df = show_heat_stress(central_df, name, year, daily_df)
+        corr_df, x1, y1, x2, y2, r, r2 = correlate_heat_stress(daily_df, name, stage)
+    elif variable == 'gdd':
+        shown_df = show_growing_degree_days(central_df, name, year, daily_df)
+        corr_df, x1, y1, x2, y2, r, r2 = correlate_growing_degree_days(daily_df, name, stage)
 
+    return shown_df, corr_df, x1, y1, x2, y2, r, r2
 
-# This section WIP
-    # planting_start, planting_end = get_planting_period(name, year)
-    # planting_df = df.loc[planting_start:planting_end]
+# Big dump of labels, titles, colors, and dataset names depending on selections of weather variable and growth stage
+def get_selected_variable_labels(name, year, start, end, variable='prcp'):
+    if variable == 'prcp':
+        dataset_1 = 'prcp'
+        dataset_2 = 'prcp_normal'
+        shown_title = f'Precipitation and {name} ({year})'
+        var_data_type = 'bar'
+        var_data_label_1 = 'Precipitation (mm)'
+        var_data_label_2 = 'Precipitation Normal (mm)'
+        var_data_label_scale = 'Precipitation (mm)'
+        var_data_border_color_1 = 'rgba(54, 162, 235, 0.95)'
+        var_data_background_color_1 = 'rgba(54, 162, 235, 0.45)'
+        var_data_border_color_2 = 'rgba(34, 255, 255, 0.7)'
+        var_data_background_color_2 = 'rgba(34, 255, 255, 0.2)'
+        corr_title = f'Precipitation vs. {name} ({start.year}-{end.year})'
+        var_corr = 'prcp'
+        var_corr_label = '(Precipitation, Closing Price)'
+        var_corr_label_x = 'Rolling 7-Day Total Precipitation (mm)'
+        var_corr_label_y = '3-Week Lagged Price'
+        var_corr_border_color = 'rgba(54, 162, 235, 0.95)'
+        var_corr_background_color = 'rgba(54, 162, 235, 0.45)'
+    elif variable == 'h_stress':
+        dataset_1 = 'h_stress'
+        dataset_2 = 'tmax'
+        shown_title = f'Temperature and {name} ({year})'
+        var_data_type = 'bar'
+        var_data_label_1 = 'Heat Stress Intensity (°C above threshold)'
+        var_data_label_2 = 'Max Temperature (°C)'
+        var_data_label_scale = 'Temperature (°C)'
+        var_data_border_color_1 = 'rgba(255, 0, 184, 0.8)'
+        var_data_background_color_1 = 'rgba(255, 0, 184, 0.4)'
+        var_data_border_color_2 = 'rgba(255, 0, 0, 0.7)'
+        var_data_background_color_2 = 'rgba(255, 0, 0, 0.3)'
+        corr_title = f'Heat Stress vs. {name} ({start.year}-{end.year})'
+        var_corr = 'h_stress'
+        var_corr_label = '(Heat Stress Intensity, Closing Price)'
+        var_corr_label_x = 'Rolling 7-Day Heat Stress Intensity'
+        var_corr_label_y = '3-Week Lagged Price'
+        var_corr_border_color = 'rgba(255, 0, 184, 0.8)'
+        var_corr_background_color = 'rgba(255, 0, 184, 0.4)'
+    elif variable == 'gdd':
+        dataset_1 = 'gdd'
+        dataset_2 = 'temp'
+        shown_title = f'Growing Degree Days and {name} ({year})'
+        var_data_type = 'bar'
+        var_data_label_1 = 'Accumulated Growing Degree Days (°C)'
+        var_data_label_2 = 'Average Temperature (°C)'
+        var_data_label_scale = 'Growing Degree Days (°C) / Temperature (°C)'
+        var_data_border_color_1 = 'rgba(41, 195, 0, 0.8)'
+        var_data_background_color_1 = 'rgba(41, 195, 0, 0.3)'
+        var_data_border_color_2 = 'rgba(255, 99, 132, 0.8)'
+        var_data_background_color_2 = 'rgba(255, 99, 132, 0.3)'
+        corr_title = f'Growing Degree Days vs. {name} ({start.year}-{end.year})'
+        var_corr = 'gdd'
+        var_corr_label = '(Growing Degree Days, Closing Price)'
+        var_corr_label_x = 'Growing Degree Days Deviation from Mean'
+        var_corr_label_y = '3-Week Lagged Price'
+        var_corr_border_color = 'rgba(41, 195, 0, 0.8)'
+        var_corr_background_color = 'rgba(41, 195, 0, 0.3)'
 
-    # growth_start, growth_end = get_growth_period(name, year)
-    # growth_df = df.loc[growth_start:growth_end]
+    return dataset_1, dataset_2, shown_title, var_data_type, var_data_label_1, var_data_label_2, var_data_label_scale, var_data_border_color_1, var_data_background_color_1, var_data_border_color_2, var_data_background_color_2, corr_title, var_corr, var_corr_label, var_corr_label_x, var_corr_label_y, var_corr_border_color, var_corr_background_color
 
-    # pollination_start, pollination_end = get_pollination_period(name, year)
-    # pollination_df = df.loc[pollination_start:pollination_end]
+# Depending on growth stage selection. Currently hardcoded until other commodities are added
+def segment_by_stage(df, stage='pollination'):
+    if stage == 'planting':
+        df = df[((df.index.month == 4) & (df.index.day >= 14)) | 
+                ((df.index.month == 5) & (df.index.day <= 7))]
+    elif stage == 'growth':
+        df = df[(df.index.month == 6)]
+    elif stage == 'fill':
+        df = df[((df.index.month == 7) & (df.index.day >= 21)) |
+                ((df.index.month == 9) & (df.index.day <= 14))]
+    elif stage == 'harvest':
+        df = df[((df.index.month == 9) & (df.index.day >= 14)) |
+                ((df.index.month == 11) & (df.index.day <= 14))]
+    else: # pollination
+        df = df[(df.index.month == 7) & (df.index.day <= 14)]
+    
+    return df
 
-    # fill_start, fill_end = get_fill_period(name, year)
-    # fill_df = df.loc[fill_start:fill_end]
+def show_precipitation(df, name, year, location):
+    planting_start, _ = get_planting_period(name, year)
+    _, harvest_end = get_harvest_period(name, year)
 
-    # harvest_start, harvest_end = get_harvest_period(name, year)
-    # harvest_df = df.loc[harvest_start:harvest_end]
+    # Shows precipitation and precipitation normals during the growing season
+    prcp_df = df.loc[planting_start:harvest_end]
+    prcp_normals = get_prcp_normals(location, year)
+    prcp_df = prcp_df.join(prcp_normals, how='left')
+    prcp_df = prcp_df.bfill()
 
-    # print(planting_df.head())
-    # print(pollination_df.head())
-    # print(get_prcp_normals(location))
-def calculate_gdd(commodity_name, df):
-    base_temp = 5
-    if commodity_name == 'corn':
-        base_temp = 10 # 10 degrees C = 50 degrees F
-    df['gdd'] = ((df['tmax'] + df['tmin']) / 2) - base_temp
+    return prcp_df
+
+def correlate_precipitation(df, stage='pollination'):
+    prcp_df = df[['prcp', 'close']]
+    prcp_df = prcp_df.bfill()
+    prcp_df['prcp'] = prcp_df['prcp'].rolling(window=7).sum() # Rolling 7-day total precipitation
+    prcp_df['close'] = prcp_df['close'].shift(-21) # 3 weeks lag
+    
+    prcp_df = segment_by_stage(prcp_df, stage)
+
+    x = prcp_df['prcp'].values
+    y = prcp_df['close'].values
+
+    x1, y1, x2, y2, r, r2 = calculate_corr_values(x, y)
+
+    return prcp_df, x1, y1, x2, y2, r, r2
+
+def show_heat_stress(df, name, year, daily_df):
+    planting_start, _ = get_planting_period(name, year)
+    _, harvest_end = get_harvest_period(name, year)
+
+    # Shows heat stress intensity and max temperatures during the growing season
+    temp_df = df.loc[planting_start:harvest_end]
+    calculate_heat_stress(name, daily_df)
+    daily_df = daily_df.resample('W').agg({
+        'h_stress': 'sum'
+    })
+    temp_df = temp_df.join(daily_df['h_stress'], how='left')
+    temp_df = temp_df.bfill()
+
+    return temp_df
+
+def correlate_heat_stress(df, name, stage='pollination'):
+    calculate_heat_stress(name, df)
+    h_stress_df = df[['h_stress', 'close']]
+    h_stress_df = h_stress_df.bfill()
+    h_stress_df['h_stress'] = h_stress_df['h_stress'].rolling(window=7).sum()
+    h_stress_df['close'] = h_stress_df['close'].shift(-21)
+    
+    h_stress_df = segment_by_stage(h_stress_df, stage)
+
+    x = h_stress_df['h_stress'].values
+    y = h_stress_df['close'].values
+    
+    x1, y1, x2, y2, r, r2 = calculate_corr_values(x, y)
+
+    return h_stress_df, x1, y1, x2, y2, r, r2
+
+def show_growing_degree_days(df, name, year, daily_df):
+    planting_start, _ = get_planting_period(name, year)
+    _, harvest_end = get_harvest_period(name, year)
+
+    temp_df = df.loc[planting_start:harvest_end]
+    calculate_gdd(name, daily_df)
+    daily_df = daily_df.resample('W').agg({
+        'gdd': 'sum'
+    })
+
+    temp_df = temp_df.join(daily_df['gdd'], how='left')
+    temp_df = temp_df.bfill()
+
+    return temp_df
+
+# Could use work, I've tried a lot of things but maybe GDD isn't as correlated with price as expected or I'm calculating wrong
+def correlate_growing_degree_days(df, name, stage='pollination'):
+    calculate_gdd(name, df)
+    gdd_df = df[['gdd', 'close']]
+    gdd_df = gdd_df.bfill()
+    
+    temp_df = gdd_df.copy()
+    temp_df = segment_by_stage(temp_df, stage)
+    mean_gdd = temp_df['gdd'].mean()
+
+    gdd_df['gdd'] = (gdd_df['gdd']).clip(upper=30) - mean_gdd
+    gdd_df['close'] = gdd_df['close'].shift(-21)
+    # gdd_df['close'] = gdd_df['close'].pct_change(21)
+    
+    gdd_df = segment_by_stage(gdd_df, stage)
+
+    x = gdd_df['gdd'].values
+    y = gdd_df['close'].values
+
+    x1, y1, x2, y2, r, r2 = calculate_corr_values(x, y)
+
+    return gdd_df, x1, y1, x2, y2, r, r2
 
 def get_prcp_normals(location, year):
     stations = get_nearby_stations(location)
@@ -316,22 +498,88 @@ def get_prcp_normals(location, year):
     df.index.name = 'date'
     return df
 
+def get_temp_normals(location, year):
+    stations = get_nearby_stations(location)
+
+    # Find normals from a station that had temperature data
+    for _, station in stations.iterrows():
+        df = ms.normals(station['id'], 1991, 2020).fetch()
+        if df is not None and 'temp' in df.columns and df['prcp'].notna().any() and 'temp' in df.columns and df['temp'].notna().any():
+            break
+        
+    # Convert monthly data to weeks to be used with other data
+    df = df[['temp']].reset_index()
+    df = df.rename(columns={'temp': 'temp_normal'})
+    df['time'] = pd.to_datetime(dict(year=year, month=df['time'], day=1))
+    df['time'] = df['time'].map(lambda x:
+                            pd.date_range(
+                                start=pd.to_datetime(x),
+                                end=(pd.to_datetime(x) + pd.offsets.MonthEnd()),
+                                freq='W'
+                            ))
+    df = df.explode('time')
+    df['time'] = pd.to_datetime(df['time']).dt.date
+    df = df.set_index('time')
+    df.index.name = 'date'
+    return df
+
+def calculate_corr_values(x, y):
+    # Some data may be all 0s (e.g. heat stress during planting stage) so handle this
+    if np.all(x==0):
+        m = 0
+        b = float(np.mean(y))
+        r = 0
+        r2 = 0
+    else:
+        m, b = np.polyfit(x, y, 1)
+        corr_matrix = np.corrcoef(x, y)
+        r = corr_matrix[0, 1]
+        r2 = r ** 2
+
+    # Get points for regression line
+    x1 = float(x.min())
+    x2 = float(x.max())
+    y1 = float(m * x1 + b)
+    y2 = float(m * x2 + b)
+
+    return x1, y1, x2, y2, r, r2
+
+def calculate_heat_stress(commodity_name, df):
+    stress_temp = 30
+    if commodity_name == 'Corn':
+        stress_temp = 35 # 35 degrees C = 95 degrees F
+
+    # Heat stress = number of degrees above the threshold temperature, with a 2 degree buffer where stress is half as impactful (so there is more data - anywhere from 30-35 C is considered some level of stress anyways)
+    df['h_stress'] = np.where(df['tmax'] >= stress_temp, 
+                              df['tmax'] - stress_temp, 
+                              np.where(df['tmax'] >= (stress_temp - 2), 
+                                       0.5 * (df['tmax'] - (stress_temp - 2)), 
+                                       0))
+
+def calculate_gdd(commodity_name, df):
+    base_temp = 5
+    if commodity_name == 'Corn':
+        base_temp = 10 # 10 degrees C = 50 degrees F
+
+    # Take average temp for the day and subtract crop-specific base temp
+    df['gdd'] = (df['temp'] - base_temp).clip(lower=0)
+
 def get_planting_period(commodity_name, year):
-    if commodity_name == 'corn':
+    if commodity_name.lower() == 'corn':
         return [date(year, 4, 14), date(year, 5, 7)]
     
 def get_growth_period(commodity_name, year):
-    if commodity_name == 'corn':
+    if commodity_name.lower() == 'corn':
         return [date(year, 6, 1), date(year, 6, 30)]
     
 def get_pollination_period(commodity_name, year):
-    if commodity_name == 'corn':
+    if commodity_name.lower() == 'corn':
         return [date(year, 7, 1), date(year, 7, 14)]
     
 def get_fill_period(commodity_name, year):
-    if commodity_name == 'corn':
+    if commodity_name.lower() == 'corn':
         return [date(year, 7, 21), date(year, 9, 14)]
     
 def get_harvest_period(commodity_name, year):
-    if commodity_name == 'corn':
+    if commodity_name.lower() == 'corn':
         return [date(year, 9, 14), date(year, 11, 14)]

@@ -11,62 +11,39 @@ Data
         <sl-button id="save-search-btn" variant="primary">Save Search</sl-button>
         <span id="save-status" style="font-weight: 500; display: none;"></span>
     </div>
-    <!-- <div>
-        <h3>Station: {{ station_name }}</h3>
-        <ul>
-            <li>Commodity: {{ cmd_name }}, {{ cmd_ticker }}</li>
-            <li>Temperature: {{ temp }}{{ temp_unit }} ({{ target_temperature }}C ± {{ temperature_tolerance }}C)</li>
-            <li>Precipitation: {{ precip }} {{ precip_unit }} ({{ target_precipitation }}mm ± {{ precipitation_tolerance }}mm)</li>
-            <li><strong>{{ summary.total_weather_matches }}</strong> weather data points</li>
-            <li><strong>{{ summary.with_commodity_data }}</strong> data points with {{ cmd_name }} data joined on date</li>
-        </ul>
-    </div> -->
-    <div>
-        <div style="width:100%; height:400px; margin-bottom: 40px;">
-            <canvas id="central-year-chart"></canvas>
-        </div>
-        <div style="width:100%; height:400px; margin-bottom: 40px;">
-            <canvas id="control-year-chart"></canvas>
-        </div>
-        <div style="width:100%; height:400px;">
-            <canvas id="prcp-correlation-chart"></canvas>
-        </div>
-        <!-- <table>
-            <thead>
-                <tr>
-                    <th>Date</th>
-                    <th>Average Temperature ({{ temp_unit }})</th>
-                    <th>Temperature High ({{ temp_unit }})</th>
-                    <th>Temperature Low ({{ temp_unit }})</th>
-                    <th>Precipitation ({{ precip_unit }})</th>
-                    <th>Wind Speed (m/s)</th>
-                    <th>Snow ({{ precip_unit }})</th>
-                    <th>{{ cmd_name }} Open ($)</th>
-                    <th>{{ cmd_name }} Close ($)</th>
-                    <th>{{ cmd_name }} High ($)</th>
-                    <th>{{ cmd_name }} Low ($)</th>
-                    <th>Volume</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for row in results %}
-                <tr>
-                    <td>{{ row.date }}</td>
-                    <td>{{ row.avg_temp }}</td>
-                    <td>{{ row.tmax }}</td>
-                    <td>{{ row.tmin }}</td>
-                    <td>{{ row.prcp|default_if_none:"—" }}</td>
-                    <td>{{ row.awnd|default_if_none:"—" }}</td>
-                    <td>{{ row.snow|default_if_none:"—" }}</td>
-                    <td>{{ row.commodity_open|default_if_none:"—" }}</td>
-                    <td>{{ row.commodity_close|default_if_none:"—" }}</td>
-                    <td>{{ row.commodity_high|default_if_none:"—" }}</td>
-                    <td>{{ row.commodity_low|default_if_none:"—" }}</td>
-                    <td>{{ row.commodity_volume|default_if_none:"—" }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table> -->
+
+    <div style="width:100%; height:400px; margin-bottom: 40px;">
+        <canvas id="central-year-chart"></canvas>
+    </div>
+
+    <div style="width:100%; height:400px; margin-bottom: 40px;">
+        <canvas id="control-year-chart"></canvas>
+    </div>
+
+    <div style="display:flex; justify-content:center;">
+        <select id="variable-selection" name="variable-input" onchange="updateVariable(this)" style="padding: 10px;">
+            <option value="prcp">Precipitation</option>
+            <option value="h_stress">Heat Stress</option>
+            <option value="gdd">Growing Degree Days</option>
+        </select>
+    </div>
+
+    <div style="width:100%; height:400px; margin-bottom: 40px;">
+        <canvas id="prcp-correlation-chart"></canvas>
+    </div>
+
+    <div style="display:flex; justify-content:center;">
+        <select id="stage-selection" name="stage-input" onchange="updateStage(this)" style="padding: 10px">
+            <option value="planting">Planting</option>
+            <option value="growth">Growth</option>
+            <option value="pollination">Pollination</option>
+            <option value="fill">Grain Fill</option>
+            <option value="harvest">Harvest</option>
+        </select>
+    </div>
+
+    <div style="width:100%; height:400px; margin-bottom: 40px;">
+        <canvas id="prcp-correlation-chart2"></canvas>
     </div>
 </div>
 
@@ -75,6 +52,7 @@ Data
 <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom/dist/chartjs-plugin-zoom.min.js"></script>
 <script>
+    {% if compare_years %}
     const ctx = document.getElementById("central-year-chart").getContext("2d");
 
     new Chart(ctx, {
@@ -110,6 +88,9 @@ Data
                 title: {
                     display: true,
                     text: {{ title|safe }},
+                    font: {
+                        size: 18,
+                    }
                 },
                 zoom: {
                     pan: {
@@ -201,6 +182,9 @@ Data
                 title: {
                     display: true,
                     text: {{ title_control|safe }},
+                    font: {
+                        size: 18,
+                    }
                 },
                 zoom: {
                     pan: {
@@ -262,28 +246,34 @@ Data
     new Chart(ctx3, {
         type: "bar",
         data: {
-            labels: {{ corr_labels|safe }},
+            labels: {{ labels_var|safe }},
             datasets: [
                 {
-                    type: "bar",
-                    label: "Precipitation (mm)",
-                    data: {{ corr_prcp }},
+                    type: {{ var_data_type|safe }},
+                    label: {{ var_data_label_1|safe}},
+                    data: {{ var_data_1 }},
                     borderWidth: 2,
-                    yAxisID: "yPrecipitation",
+                    yAxisID: "yWeather",
+                    borderColor: {{ var_data_border_color_1|safe }},
+                    backgroundColor: {{ var_data_background_color_1|safe }},
                 },
                 {
                     type: "line",
-                    label: "Precipitation Normal (mm)",
-                    data: {{ corr_prcp_normals }},
+                    label: {{ var_data_label_2|safe}},
+                    data: {{ var_data_2 }},
                     borderWidth: 2,
-                    yAxisID: "yPrecipitation",
+                    yAxisID: "yWeather",
+                    borderColor: {{ var_data_border_color_2|safe }},
+                    backgroundColor: {{ var_data_background_color_2|safe }},
                 },
                 {
                     type: "line",
                     label: "Closing Price",
-                    data: {{ corr_close }},
+                    data: {{ close_var }},
                     borderWidth: 2,
                     yAxisID: "yPrice",
+                    borderColor: "rgba(255, 153, 0, 0.8)",
+                    backgroundColor: "rgba(255, 153, 0, 0.25)",
                 }
             ]
         },
@@ -291,7 +281,10 @@ Data
             plugins: {
                 title: {
                     display: true,
-                    text: {{ corr_title|safe }},
+                    text: {{ title_var|safe }},
+                    font: {
+                        size: 18,
+                    }
                 },
                 zoom: {
                     pan: {
@@ -325,12 +318,12 @@ Data
                 x: {
                     type: "time",
                 },
-                yPrecipitation: {
+                yWeather: {
                     type: "linear",
                     position: "right",
                     title: {
                         display: true,
-                        text: "Precipitation (mm)",
+                        text: {{ var_data_label_scale|safe }},
                     }
                 },
                 yPrice: {
@@ -347,6 +340,105 @@ Data
             }
         }
     });
+
+    const ctx4 = document.getElementById("prcp-correlation-chart2").getContext("2d");
+
+    const scatterData = {{ var_corr }}.map((prcp, i) => ({
+        x: prcp,
+        y: {{ var_corr_close }}[i]
+    }));
+
+    const lineData = [
+        {x: {{x}}[0], y: {{y}}[0]},
+        {x: {{x}}[1], y: {{y}}[1]},
+    ]
+
+    new Chart(ctx4, {
+        type: "scatter",
+        data: {
+            datasets: [
+                {
+                    label: {{ var_corr_label|safe }},
+                    data: scatterData,
+                    borderColor: {{ var_corr_border_color|safe }},
+                    backgroundColor: {{ var_corr_background_color|safe }},
+                },
+                {
+                    label: "Regression Line",
+                    data: lineData,
+                    type: "line",
+                    showLine: true,
+                    borderColor: "rgba(0, 0, 0, 0.4)",
+                    backgroundColor: "rgba(0, 0, 0, 0.25)",
+                }
+            ]
+        },
+        options: {
+            plugins: {
+                title: {
+                    display: true,
+                    text: {{ title_corr|safe }},
+                    font: {
+                        size: 18,
+                    }
+                },
+                subtitle: {
+                    display: true,
+                    text: "R: {{ rs.0 }}, R²: {{ rs.1 }}",
+                    font: {
+                        size: 14,
+                    }
+                },
+                zoom: {
+                    pan: {
+                        enabled: true,
+                        mode: "x",
+                    },
+                    zoom: {
+                        wheel: {
+                            enabled: true,
+                        },
+                        pinch: {
+                            enabled: true,
+                        },
+                        mode: "x",
+                    },
+                    limits: {
+                        x: {
+                            min: "original",
+                            max: "original",
+                        },
+                    },
+                }
+            },
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: "index",
+                intersect: false,
+            },
+            scales: {
+                x: {
+                    type: "linear",
+                    title: {
+                        display: true,
+                        text: {{ var_corr_label_x|safe }},
+                    }
+                },
+                y: {
+                    type: "linear",
+                    title: {
+                        display: true,
+                        text: {{ var_corr_label_y|safe }},
+                    }
+                }
+            }
+        }
+    });
+    {% else %}
+
+    {% endif %}
 </script>
 <script src="{% static 'js/save-search.js' %}"></script>
+<script src="{% static 'js/data.js' %}"></script>
 {% endblock %}

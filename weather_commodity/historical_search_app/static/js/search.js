@@ -22,7 +22,9 @@ map.on('click', function(e) {
         }
         else {
             const year = document.getElementById("year-input").value;
-            link.href = `/search/fetch-data/?commodity=${commodity}&year=${year}&lat=${lat}&long=${long}`;
+            const variable = document.getElementById("variable-input").value;
+            const stage = document.getElementById("stage-input").value;
+            link.href = `/search/fetch-data/?commodity=${commodity}&year=${year}&lat=${lat}&long=${long}&variable=${variable}&stage=${stage}`;
         }
     })
 })
