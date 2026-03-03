@@ -147,6 +147,7 @@ def get_year_ranges(year):
 
 def fetch_data(request):
     year = int(request.GET.get('year'))
+    year2 = (request.GET.get('year2'))
     lat = float(request.GET.get('lat'))
     long = float(request.GET.get('long'))
     name = request.GET.get('commodity')
@@ -163,6 +164,11 @@ def fetch_data(request):
     # Adjust years on boundaries (e.g. 2000's 3-year range is 2000, 2001, 2002 instead of 1998, 1999, 2000)
     start, end, control_start, control_end = get_year_ranges(year)
 
+    if year2:
+        year2 = int(year2)
+        control_start = date(year2, 1, 1)
+        control_end = date(year2, 12, 31)
+
     # Get 3 year-to-year for inputted year and also 10 year control
     central_df = get_station_data(location, start, end)
     control_df = get_station_data(location, control_start, control_end)
@@ -177,7 +183,7 @@ def fetch_data(request):
     # Charts #3 and #4 data - overview and attempt at correlation
     shown_df, corr_df, x1, y1, x2, y2, r, r2 = get_selected_variable_data(central_df, daily_df, name, year, location, variable, stage)
     dataset_1, dataset_2, shown_title, var_data_type, var_data_label_1, var_data_label_2, var_data_label_scale, var_data_border_color_1, var_data_background_color_1, var_data_border_color_2, var_data_background_color_2, corr_title, var_corr, var_corr_label, var_corr_label_x, var_corr_label_y, var_corr_border_color, var_corr_background_color = get_selected_variable_labels(name, year, start, end, variable)
-
+        
     # Organize and pass data to frontend charts
     context = {
         'title': json.dumps(f'{name.title()} and Weather Trends ({start.year}-{end.year})'),
@@ -214,7 +220,6 @@ def fetch_data(request):
         'x': [x1, x2],
         'y': [y1, y2],
         'rs': [round(r, 2), round(r2, 2)], 
-        'compare_years': True,
     }
 
     return render(request, 'search/data.html', context)
@@ -319,8 +324,8 @@ def get_selected_variable_labels(name, year, start, end, variable='prcp'):
         var_data_label_scale = 'Precipitation (mm)'
         var_data_border_color_1 = 'rgba(54, 162, 235, 0.95)'
         var_data_background_color_1 = 'rgba(54, 162, 235, 0.45)'
-        var_data_border_color_2 = 'rgba(34, 255, 255, 0.7)'
-        var_data_background_color_2 = 'rgba(34, 255, 255, 0.2)'
+        var_data_border_color_2 = 'rgba(0, 0, 255, 0.7)'
+        var_data_background_color_2 = 'rgba(0, 0, 255, 0.2)'
         corr_title = f'Precipitation vs. {name} ({start.year}-{end.year})'
         var_corr = 'prcp'
         var_corr_label = '(Precipitation, Closing Price)'
