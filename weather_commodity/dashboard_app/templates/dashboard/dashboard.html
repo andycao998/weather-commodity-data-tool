@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}
+Saved Searches
+{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{% static 'css/dash.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="dashboard-container">
+
+    <!-- HEADER -->
+    <div class="page-header">
+        <div class="app-info">
+            <h2 class="app-name">CropCast</h2>
+            <a href="{% url 'landing' %}" class="landing-link">Landing</a>
+        </div>
+        <div class="user-email">
+            {{ request.user.email }}
+        </div>
+    </div>
+
+    <!-- FILTER SECTION -->
+    <form method="get" class="filter-bar">
+        <select name="commodity" onchange="this.form.submit()">
+            <option value="">Commodity</option>
+            {% for commodity in commodities %}
+                <option value="{{commodity}}" 
+                {% if commodity = selected_commodity %}selected{% endif %}>
+                    {{commodity}}
+                </option>
+            {% endfor %}
+        </select>
+
+        <select name="year" onchange="this.form.submit()">
+            <option value="">Year</option>
+            {% for year in years %}
+                <option value="{{year}}"
+                {% if year = selected_year %}selected{% endif %}>
+                    {{year}}
+                </option>
+            {% endfor %}
+        </select>
+    </form>
+
+    <!-- SEARCH BUTTON -->
+    <div class="search-btn-container">
+        <a href="{% url 'search' %}" class="primary-btn">Search</a>
+    </div>
+
+    <!-- SEARCH LIST -->
+    {% if searches %}
+        <div class="search-list">
+            {% for search in searches %}
+                <div class="search-card">
+
+                    <div class="search-left">
+                        <h3 class="search-title">{{ search.title }}</h3>
+                        <p class="search-description">{{ search.description }}</p>
+                    </div>
+
+                    <div class="search-actions">
+                        <a href="{% url 'data-page' search.id %}" class="explore-btn">
+                            Explore
+                        </a>
+
+                        <button onclick="openDeleteModal('{{search.id}}')" 
+                                class="delete-btn">
+                            Delete
+                        </button>
+                    </div>
+                </div>
+
+                <!-- DELETE MODAL -->
+                <div id="delete-modal-{{search.id}}" class="delete-modal">
+                    <div class="modal-content">
+                        <h3>Confirm Delete</h3>
+                        <p>Are you sure you wish to delete this item?</p>
+
+                        <div class="modal-actions">
+                            <button onclick="closeDeleteModal('{{search.id}}')" 
+                                    class="secondary-btn">
+                                Cancel
+                            </button>
+
+                            <form method="post" 
+                                  action="{% url 'delete-search' search.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="delete-btn">
+                                    Delete
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+            {% endfor %}
+        </div>
+
+    {% else %}
+        <!-- EMPTY STATE -->
+        <div class="empty-state">
+            <h1>No Searches</h1>
+            <a href="{% url 'search' %}" class="primary-btn">Search</a>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+function openDeleteModal(id) {
+    document.getElementById('delete-modal-' + id).style.display = 'flex';
+}
+
+function closeDeleteModal(id) {
+    document.getElementById('delete-modal-' + id).style.display = 'none';
+}
+</script>
+
+{% endblock %}
