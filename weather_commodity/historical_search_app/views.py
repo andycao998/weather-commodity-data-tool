@@ -16,8 +16,8 @@ def data(request):
     temp_unit = request.GET.get('temp_unit')
     precip = request.GET.get('precip')
     precip_unit = request.GET.get('precip_unit')
-    cmd_ticker = request.GET.get('cmd_ticker', 'ZC=F')
-    cmd_name = request.GET.get('cmd_name', 'Corn')
+    cmd_ticker = request.GET.get('cmd_ticker')
+    cmd_name = request.GET.get('cmd_name')
 
     target_temperature = convert_temp(float(temp), temp_unit)
     target_precipitation = convert_precipitation(float(precip), precip_unit)
@@ -72,7 +72,7 @@ def reconvert_precipitation(value, unit):
         return value / 25.4
     return value
 
-def get_data(station_id, target_temperature, temp_unit, target_precipitation, precip_unit, cmd_ticker='ZC=F'):
+def get_data(station_id, target_temperature, temp_unit, target_precipitation, precip_unit, cmd_ticker):
     precipipation_tolerance=2.5
     temperature_tolerance=1.39
 
@@ -150,6 +150,12 @@ def fetch_data(request):
     long = float(request.GET.get('long'))
     name = request.GET.get('commodity')
 
+    commodity_tickers = {
+        'corn': 'ZC=F',
+        'wheat': 'ZW=F',
+    }
+
+    cmd_ticker = commodity_tickers.get(name)
     location = ms.Point(lat, long)
 
     # Adjust years on boundaries (e.g. 2000's 3-year range is 2000, 2001, 2002 instead of 1998, 1999, 2000)
@@ -162,8 +168,8 @@ def fetch_data(request):
     # Interpolate step if using multiple stations, but this is very slow
     # df = ms.interpolate(ts, location).fetch().reset_index()
 
-    central_df = join_weather_commodity_data(central_df)
-    control_df = join_weather_commodity_data(control_df)
+    central_df = join_weather_commodity_data(central_df, cmd_ticker)
+    control_df = join_weather_commodity_data(control_df, cmd_ticker)
 
     # Precipitation correlated data formatting
     planting_start, _ = get_planting_period(name, year)
@@ -179,17 +185,17 @@ def fetch_data(request):
 
     # Organize and pass data to frontend charts
     context = {
-        'title': json.dumps(f'Corn and Weather Trends ({start.year}-{end.year})'),
+        'title': json.dumps(f'{name.title()} and Weather Trends ({start.year}-{end.year})'),
         'labels': json.dumps(central_df.index.strftime('%Y-%m-%d').tolist()),
         'temp': central_df['temp'].tolist(),
         'prcp': central_df['prcp'].tolist(),
         'close': central_df['close'].tolist(),
-        'title_control': json.dumps(f'Corn and Weather Trends ({control_start.year})'),
+        'title_control': json.dumps(f'{name.title()} and Weather Trends ({control_start.year})'),
         'labels_control': json.dumps(control_df.index.strftime('%Y-%m-%d').tolist()),
         'temp_control': control_df['temp'].tolist(),
         'prcp_control': control_df['prcp'].tolist(),
         'close_control': control_df['close'].tolist(),
-        'corr_title': json.dumps(f'Precipitation and Corn ({year})'),
+        'corr_title': json.dumps(f'Precipitation and {name.title()} ({year})'),
         'corr_labels': json.dumps(prcp_df.index.strftime('%Y-%m-%d').tolist()),
         'corr_prcp': prcp_df['prcp'].tolist(),
         'corr_close': prcp_df['close'].tolist(),
@@ -230,17 +236,22 @@ def get_station_data(location, start, end):
     df.index.name = 'date'
     return df
 
-def join_weather_commodity_data(weather_df):
+def join_weather_commodity_data(weather_df, commodity):
     # Use the dates from weather side since commodity dates exclude weekends and holidays
     matching_dates = weather_df.index.tolist()
 
     # Get price objects from the same years
     commodity_qs = CommodityPrice.objects.filter(
-        symbol='ZC=F',
+        symbol=commodity,
         date__in=matching_dates
     ).values('date', 'close')
     # Adjust indices
     commodity_df = pd.DataFrame.from_records(commodity_qs)
+
+    if commodity_df.empty:
+        commodity_df = pd.DataFrame(columns=['date', 'close'])
+        commodity_df['date'] = pd.Series(dtype='object')
+
     commodity_df['date'] = pd.to_datetime(commodity_df['date']).dt.date
     commodity_df = commodity_df.set_index('date')
 
@@ -319,19 +330,29 @@ def get_prcp_normals(location, year):
 def get_planting_period(commodity_name, year):
     if commodity_name == 'corn':
         return [date(year, 4, 14), date(year, 5, 7)]
-    
+    elif commodity_name == 'wheat':
+        return [date(year - 1, 9, 15), date(year - 1, 10, 31)]
+
 def get_growth_period(commodity_name, year):
     if commodity_name == 'corn':
         return [date(year, 6, 1), date(year, 6, 30)]
-    
+    elif commodity_name == 'wheat':
+        return [date(year, 2, 1), date(year, 4, 30)]
+
 def get_pollination_period(commodity_name, year):
     if commodity_name == 'corn':
         return [date(year, 7, 1), date(year, 7, 14)]
-    
+    elif commodity_name == 'wheat':
+        return [date(year, 5, 15), date(year, 6, 15)]
+
 def get_fill_period(commodity_name, year):
     if commodity_name == 'corn':
         return [date(year, 7, 21), date(year, 9, 14)]
-    
+    elif commodity_name == 'wheat':
+        return [date(year, 5, 15), date(year, 6, 15)]
+
 def get_harvest_period(commodity_name, year):
     if commodity_name == 'corn':
         return [date(year, 9, 14), date(year, 11, 14)]
+    elif commodity_name == 'wheat':
+        return [date(year, 5, 30), date(year, 8, 15)]
