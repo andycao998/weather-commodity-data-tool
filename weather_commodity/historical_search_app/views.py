@@ -146,6 +146,9 @@ def get_year_ranges(year):
 
 def fetch_data(request):
     year = int(request.GET.get('year'))
+    year2 = (request.GET.get('year2'))
+    if year2:
+        year2 = int(year2)
     lat = float(request.GET.get('lat'))
     long = float(request.GET.get('long'))
     name = request.GET.get('commodity')
@@ -157,7 +160,12 @@ def fetch_data(request):
 
     # Get 3 year-to-year for inputted year and also 10 year control
     central_df = get_station_data(location, start, end)
-    control_df = get_station_data(location, control_start, control_end)
+
+    if year2:
+        start2, end2, _, _ = get_year_ranges(year2)
+        control_df = get_station_data(location, start2, end2)
+    else:
+        control_df = get_station_data(location, control_start, control_end)
 
     # Interpolate step if using multiple stations, but this is very slow
     # df = ms.interpolate(ts, location).fetch().reset_index()
@@ -178,13 +186,17 @@ def fetch_data(request):
     # print(prcp_df.head(40))
 
     # Organize and pass data to frontend charts
+    if year2:
+        control_title = f'Corn and Weather Trends ({start2.year}-{end2.year})'
+    else:
+        control_title = f'Corn and Weather Trends ({control_start.year})'
     context = {
         'title': json.dumps(f'Corn and Weather Trends ({start.year}-{end.year})'),
         'labels': json.dumps(central_df.index.strftime('%Y-%m-%d').tolist()),
         'temp': central_df['temp'].tolist(),
         'prcp': central_df['prcp'].tolist(),
         'close': central_df['close'].tolist(),
-        'title_control': json.dumps(f'Corn and Weather Trends ({control_start.year})'),
+        'title_control': json.dumps(control_title),
         'labels_control': json.dumps(control_df.index.strftime('%Y-%m-%d').tolist()),
         'temp_control': control_df['temp'].tolist(),
         'prcp_control': control_df['prcp'].tolist(),
