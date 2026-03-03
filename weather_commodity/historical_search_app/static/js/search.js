@@ -23,7 +23,9 @@ map.on('click', function(e) {
         else {
             const year1 = document.getElementById("year-input").value;
             const year2 = document.getElementById("compare-year-input").value;
-            let url = `/search/fetch-data/?commodity=${commodity}&year=${year1}&lat=${lat}&long=${long}`;
+            const variable = document.getElementById("variable-input").value;
+            const stage = document.getElementById("stage-input").value;
+            let url = `/search/fetch-data/?commodity=${commodity}&year=${year1}&lat=${lat}&long=${long}&variable=${variable}&stage=${stage}`;
 
             if(year2 !== "")
             {
