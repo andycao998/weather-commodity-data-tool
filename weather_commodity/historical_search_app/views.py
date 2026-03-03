@@ -183,7 +183,14 @@ def fetch_data(request):
     # Charts #3 and #4 data - overview and attempt at correlation
     shown_df, corr_df, x1, y1, x2, y2, r, r2 = get_selected_variable_data(central_df, daily_df, name, year, location, variable, stage)
     dataset_1, dataset_2, shown_title, var_data_type, var_data_label_1, var_data_label_2, var_data_label_scale, var_data_border_color_1, var_data_background_color_1, var_data_border_color_2, var_data_background_color_2, corr_title, var_corr, var_corr_label, var_corr_label_x, var_corr_label_y, var_corr_border_color, var_corr_background_color = get_selected_variable_labels(name, year, start, end, variable)
-        
+
+    # Highlight date ranges on the charts corresponding to crop-specific growth stages
+    planting_periods = get_annotation_periods('planting', name, start.year, year, control_start.year)
+    growth_periods = get_annotation_periods('growth', name, start.year, year, control_start.year)
+    pollination_periods = get_annotation_periods('pollination', name, start.year, year, control_start.year)
+    fill_periods = get_annotation_periods('fill', name, start.year, year, control_start.year)
+    harvest_periods = get_annotation_periods('harvest', name, start.year, year, control_start.year)
+
     # Organize and pass data to frontend charts
     context = {
         'title': json.dumps(f'{name.title()} and Weather Trends ({start.year}-{end.year})'),
@@ -220,6 +227,11 @@ def fetch_data(request):
         'x': [x1, x2],
         'y': [y1, y2],
         'rs': [round(r, 2), round(r2, 2)], 
+        'planting_periods': json.dumps(planting_periods),
+        'growth_periods': json.dumps(growth_periods),
+        'pollination_periods': json.dumps(pollination_periods),
+        'fill_periods': json.dumps(fill_periods),
+        'harvest_periods': json.dumps(harvest_periods),
     }
 
     return render(request, 'search/data.html', context)
@@ -585,6 +597,33 @@ def calculate_gdd(commodity_name, df):
     # Take average temp for the day and subtract crop-specific base temp
     df['gdd'] = (df['temp'] - base_temp).clip(lower=0)
 
+def get_annotation_periods(stage, name, start_year, central_year, control_year):
+    stage_map = {
+        'planting': get_planting_period,
+        'growth': get_growth_period,
+        'pollination': get_pollination_period,
+        'fill': get_fill_period,
+        'harvest': get_harvest_period,
+    }
+
+    periods = []
+    start_period, end_period = stage_map[stage](name, start_year)
+
+    # Wheat planting period starts the year before the selected year so do a little manipulation
+    if name == 'wheat' and stage == 'planting':
+        periods.extend([start_period.replace(year=start_year).strftime('%Y-%m-%d'), end_period.replace(year=start_year).strftime('%Y-%m-%d')])
+    else:
+        periods.extend([start_period.strftime('%Y-%m-%d'), end_period.strftime('%Y-%m-%d')])
+    periods.extend([start_period.replace(year=start_year + 1).strftime('%Y-%m-%d'), end_period.replace(year=start_year + 1).strftime('%Y-%m-%d')])
+    periods.extend([start_period.replace(year=start_year + 2).strftime('%Y-%m-%d'), end_period.replace(year=start_year + 2).strftime('%Y-%m-%d')])
+    if name == 'wheat' and stage == 'planting':
+        periods.extend([start_period.replace(year=central_year - 1).strftime('%Y-%m-%d'), end_period.replace(year=central_year - 1).strftime('%Y-%m-%d')])
+    else:
+        periods.extend([start_period.replace(year=central_year).strftime('%Y-%m-%d'), end_period.replace(year=central_year).strftime('%Y-%m-%d')])
+    periods.extend([start_period.replace(year=control_year).strftime('%Y-%m-%d'), end_period.replace(year=control_year).strftime('%Y-%m-%d')])
+
+    return periods
+
 def get_planting_period(commodity_name, year):
     if commodity_name == 'corn':
         return [date(year, 4, 14), date(year, 5, 7)]
@@ -601,16 +640,16 @@ def get_pollination_period(commodity_name, year):
     if commodity_name == 'corn':
         return [date(year, 7, 1), date(year, 7, 14)]
     elif commodity_name == 'wheat':
-        return [date(year, 5, 15), date(year, 6, 15)]
+        return [date(year, 5, 15), date(year, 5, 30)]
 
 def get_fill_period(commodity_name, year):
     if commodity_name == 'corn':
         return [date(year, 7, 21), date(year, 9, 14)]
     elif commodity_name == 'wheat':
-        return [date(year, 5, 15), date(year, 6, 15)]
+        return [date(year, 5, 30), date(year, 6, 30)]
 
 def get_harvest_period(commodity_name, year):
     if commodity_name == 'corn':
         return [date(year, 9, 14), date(year, 11, 14)]
     elif commodity_name == 'wheat':
-        return [date(year, 5, 30), date(year, 8, 15)]
+        return [date(year, 6, 30), date(year, 7, 15)]
