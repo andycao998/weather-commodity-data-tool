@@ -208,6 +208,7 @@ def fetch_data(request):
         'x': [x1, x2],
         'y': [y1, y2],
         'rs': [round(r, 2), round(r2, 2)], 
+        'compare_years': True,
     }
 
     return render(request, 'search/data.html', context)
