@@ -21,10 +21,18 @@ map.on('click', function(e) {
             link.text = "Please select a commodity first"
         }
         else {
-            const year = document.getElementById("year-input").value;
+            const year1 = document.getElementById("year-input").value;
+            const year2 = document.getElementById("compare-year-input").value;
             const variable = document.getElementById("variable-input").value;
             const stage = document.getElementById("stage-input").value;
-            link.href = `/search/fetch-data/?commodity=${commodity}&year=${year}&lat=${lat}&long=${long}&variable=${variable}&stage=${stage}`;
+            let url = `/search/fetch-data/?commodity=${commodity}&year=${year1}&lat=${lat}&long=${long}&variable=${variable}&stage=${stage}`;
+
+            if(year2 !== "")
+            {
+                url += `&year2=${year2}`;
+            }
+
+            link.href = url;
         }
     })
 })

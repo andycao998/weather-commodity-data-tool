@@ -52,7 +52,6 @@ Data
 <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom/dist/chartjs-plugin-zoom.min.js"></script>
 <script>
-    {% if compare_years %}
     const ctx = document.getElementById("central-year-chart").getContext("2d");
 
     new Chart(ctx, {
@@ -435,9 +434,6 @@ Data
             }
         }
     });
-    {% else %}
-
-    {% endif %}
 </script>
 <script src="{% static 'js/save-search.js' %}"></script>
 <script src="{% static 'js/data.js' %}"></script>
