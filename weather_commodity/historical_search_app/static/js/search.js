@@ -46,6 +46,9 @@ function selectCommodity(commodity) {
         displayCornMap();
         map.setView([42,-92.5], 5)
         displayCornMarkers();
+    } else if (commodity == 'Wheat') {
+        displayWheatMap();
+        map.setView([38, -99], 5)
     }
 }
 
@@ -59,11 +62,29 @@ function style() {
     };
 }
 
+function wheatStyle() {
+    return {
+        fillColor: "#db8000",
+        weight: 2,
+        opacity: 1,
+        color: "#b46c00",
+        fillOpacity: 0.2
+    };
+}
+
 async function displayCornMap() {
     const response = await fetch("/static/media/corn_map.geojson");
     const data = await response.json();
     L.geoJson(data, {
         style: style
+    }).addTo(map);
+}
+
+async function displayWheatMap() {
+    const response = await fetch("/static/media/wheat_map.geojson");
+    const data = await response.json();
+    L.geoJson(data, {
+        style: wheatStyle
     }).addTo(map);
 }
 

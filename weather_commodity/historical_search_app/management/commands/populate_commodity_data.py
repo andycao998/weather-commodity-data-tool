@@ -17,7 +17,8 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         # Map symbol to name
         commodity_names = {
-            'ZC=F': 'Corn'
+            'ZC=F': 'Corn',
+            'ZW=F': 'Wheat'
         }
 
         max_retries = 4
