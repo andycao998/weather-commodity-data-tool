@@ -214,7 +214,6 @@ def fetch_data(request):
         'x': [x1, x2],
         'y': [y1, y2],
         'rs': [round(r, 2), round(r2, 2)], 
-        'compare_years': True,
     }
 
     return render(request, 'search/data.html', context)
@@ -314,8 +313,8 @@ def get_selected_variable_labels(name, year, start, end, variable='prcp'):
         var_data_label_scale = 'Precipitation (mm)'
         var_data_border_color_1 = 'rgba(54, 162, 235, 0.95)'
         var_data_background_color_1 = 'rgba(54, 162, 235, 0.45)'
-        var_data_border_color_2 = 'rgba(34, 255, 255, 0.7)'
-        var_data_background_color_2 = 'rgba(34, 255, 255, 0.2)'
+        var_data_border_color_2 = 'rgba(0, 0, 255, 0.7)'
+        var_data_background_color_2 = 'rgba(0, 0, 255, 0.2)'
         corr_title = f'Precipitation vs. {name} ({start.year}-{end.year})'
         var_corr = 'prcp'
         var_corr_label = '(Precipitation, Closing Price)'
