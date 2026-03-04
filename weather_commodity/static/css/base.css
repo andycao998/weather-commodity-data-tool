@@ -33,3 +33,15 @@ a {
 .page-title {
     align-self: center;
 }
+
+select {
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: 1px solid #fff;
+}
+
+input {
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: 1px solid #000;
+}

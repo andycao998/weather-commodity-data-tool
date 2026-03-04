@@ -6,18 +6,6 @@ Login
 {% block css %}
 <link rel="stylesheet" href="{% static 'css/register.css' %}">
 {% endblock %}
-{% block breadcrumbs %}
-    <div style="margin-left:20px;">
-        <sl-breadcrumb>
-            <sl-breadcrumb-item href="{% url 'login' %}">
-                <sl-icon slot="prefix" name="house"></sl-icon>
-                Home
-            </sl-breadcrumb-item>
-            <sl-breadcrumb-item>Users</sl-breadcrumb-item>
-            <sl-breadcrumb-item>Login</sl-breadcrumb-item>
-        </sl-breadcrumb>
-    </div>
-{% endblock %}
 {% block content %}
 <h2 class="page-title">Login</h2>
     <div id="body-content" style="display:flex; flex-direction: column; align-items: center;">
@@ -26,9 +14,9 @@ Login
             {{ login_form.as_p }}
             <div>
             <div style="display:inline-flex; gap:1rem;">
-            <button style="background: #007FFF; border: 0; border-radius: 5px; color: white; padding: 10px; margin-right: 10px;" type="submit">Login</button>
+            <button style="background-color: #2196F3; color: white; padding: 10px 20px; border-radius: 6px; text-decoration: none; border: none;" type="submit">Login</button>
             <a href="{% url 'reset_password' %}">
-                <button style="background: #007FFF; border: 0; border-radius: 5px; color: white; padding: 10px;" type="button">Forgot Password</button>
+                <button style="background-color: #2196F3; color: white; padding: 10px 20px; border-radius: 6px; text-decoration: none; border: none;" type="button">Forgot Password</button>
             </a>
         </div>
         </form>
