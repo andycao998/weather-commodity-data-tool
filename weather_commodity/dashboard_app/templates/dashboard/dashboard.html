@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}
+Saved Searches
+{% endblock %}
+{% block css %}
+<link rel="stylesheet" href="{% static 'css/dash.css' %}">
+{% endblock %}
+{% block content %}
+<div class="dashboard-container">
+    <!-- FILTER SECTION -->
+    <form method="get" class="filter-bar">
+        <select name="commodity" onchange="this.form.submit()">
+            <option value="">Commodity</option>
+            {% for commodity in commodities %}
+                {% if commodity|safe == selected_commodity %}
+                    <option value="{{ commodity }}" selected>{{ commodity }}</option>
+                {% else %}
+                    <option value="{{ commodity }}">{{ commodity }}</option>
+                {% endif %}
+            {% endfor %}
+        </select>
+
+        <select name="year" onchange="this.form.submit()">
+            <option value="">Year</option>
+            {% for year in years %}
+                {% if year|stringformat:"d" == selected_year %}
+                    <option value="{{ year }}" selected>{{ year }}</option>
+                {% else %}
+                    <option value="{{ year }}">{{ year }}</option>
+                {% endif %}
+            {% endfor %}
+        </select>
+        <a href="{% url 'search' %}" class="primary-btn" style="margin-right: 0px; margin-left: auto;">Explore</a>
+    </form> 
+
+    <!-- SEARCH LIST -->
+    {% if searches %}
+        <div class="search-list">
+            {% for search in searches %}
+                <div class="search-card">
+
+                    <div class="search-left">
+                        <h4 class="search-item">Commodity: {{ search.search_commodity }}</h4>
+                        <p class="search-item">Year: {{ search.search_year }}</p>
+                        <p class="search-item">Time Searched: {{ search.saved_timestamp }}</p>
+                    </div>
+
+                    <div class="search-actions">
+                        <a href="{{ search.saved_url }}" class="primary-btn">
+                            Continue
+                        </a>
+
+                        <button onclick="openDeleteModal('{{search.id}}')" 
+                                class="delete-btn">
+                            Delete
+                        </button>
+                    </div>
+                </div>
+
+                <!-- DELETE MODAL -->
+                <div id="delete-modal-{{search.id}}" class="delete-modal">
+                    <div class="modal-content">
+                        <h3>Confirm Delete</h3>
+                        <p>Are you sure you wish to delete this item?</p>
+
+                        <div class="modal-actions">
+                            <button onclick="closeDeleteModal('{{search.id}}')" 
+                                    class="secondary-btn">
+                                Cancel
+                            </button>
+
+                            <form method="post" 
+                                  action="{% url 'delete-search' search.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="delete-btn">
+                                    Delete
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <!-- EMPTY STATE -->
+        <div class="empty-state">
+            <h1>No Searches</h1>
+            <a href="{% url 'search' %}" class="primary-btn">Explore</a>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+    function openDeleteModal(id) {
+        document.getElementById('delete-modal-' + id).style.display = 'flex';
+    }
+
+    function closeDeleteModal(id) {
+        document.getElementById('delete-modal-' + id).style.display = 'none';
+    }
+</script>
+{% endblock %}

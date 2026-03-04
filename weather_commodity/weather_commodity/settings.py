@@ -39,7 +39,8 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'historical_search_app',
     'public_pages_app',
-    'users_app'
+    'users_app',
+    'dashboard_app',
 ]
 
 MIDDLEWARE = [

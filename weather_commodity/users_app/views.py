@@ -7,6 +7,7 @@ from django.contrib.auth.views import PasswordResetView
 from django.urls import reverse_lazy
 from users_app.models import SavedSearches
 from django.http import JsonResponse
+from urllib.parse import urlparse, parse_qs
 # Create your views here.
 
 def login(request):
@@ -70,8 +71,14 @@ def save_search(request):
         if SavedSearches.objects.filter(user=request.user, saved_url=url).exists():
             return JsonResponse({"status": "failed" ,"message": "Search already saved!"})
         else:
-            SavedSearches.objects.create(user=request.user, saved_url=url)
-            return JsonResponse({"status": "success", "message": "Saved!"})
+            parsed_url = urlparse(url)
+            params = parse_qs(parsed_url.query)
+
+            if 'year' in params and 'commodity' in params:
+                SavedSearches.objects.create(user=request.user, saved_url=url, search_year=int(params['year'][0]), search_commodity=params['commodity'][0].title())
+                return JsonResponse({"status": "success", "message": "Saved!"})
+            else:
+                return JsonResponse({"status": "failed","message": "Missing url parameters"})
     else:
         return JsonResponse({"status": "failed" ,"message": "Invalid or missing url"})  
     
