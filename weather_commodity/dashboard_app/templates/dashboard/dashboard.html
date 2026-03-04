@@ -1,56 +1,38 @@
 {% extends "base.html" %}
 {% load static %}
-
 {% block title %}
 Saved Searches
 {% endblock %}
-
 {% block css %}
 <link rel="stylesheet" href="{% static 'css/dash.css' %}">
 {% endblock %}
-
 {% block content %}
-
 <div class="dashboard-container">
-
-    <!-- HEADER -->
-    <div class="page-header">
-        <div class="app-info">
-            <h2 class="app-name">CropCast</h2>
-            <a href="{% url 'landing' %}" class="landing-link">Landing</a>
-        </div>
-        <div class="user-email">
-            {{ request.user.email }}
-        </div>
-    </div>
-
     <!-- FILTER SECTION -->
     <form method="get" class="filter-bar">
         <select name="commodity" onchange="this.form.submit()">
             <option value="">Commodity</option>
             {% for commodity in commodities %}
-                <option value="{{commodity}}" 
-                {% if commodity = selected_commodity %}selected{% endif %}>
-                    {{commodity}}
-                </option>
+                {% if commodity|safe == selected_commodity %}
+                    <option value="{{ commodity }}" selected>{{ commodity }}</option>
+                {% else %}
+                    <option value="{{ commodity }}">{{ commodity }}</option>
+                {% endif %}
             {% endfor %}
         </select>
 
         <select name="year" onchange="this.form.submit()">
             <option value="">Year</option>
             {% for year in years %}
-                <option value="{{year}}"
-                {% if year = selected_year %}selected{% endif %}>
-                    {{year}}
-                </option>
+                {% if year|stringformat:"d" == selected_year %}
+                    <option value="{{ year }}" selected>{{ year }}</option>
+                {% else %}
+                    <option value="{{ year }}">{{ year }}</option>
+                {% endif %}
             {% endfor %}
         </select>
-    </form>
-
-    <!-- SEARCH BUTTON -->
-    <div class="search-btn-container">
-        <a href="{% url 'search' %}" class="primary-btn">Search</a>
-    </div>
+        <a href="{% url 'search' %}" class="primary-btn" style="margin-right: 0px; margin-left: auto;">Explore</a>
+    </form> 
 
     <!-- SEARCH LIST -->
     {% if searches %}
@@ -59,13 +41,14 @@ Saved Searches
                 <div class="search-card">
 
                     <div class="search-left">
-                        <h3 class="search-title">{{ search.title }}</h3>
-                        <p class="search-description">{{ search.description }}</p>
+                        <h4 class="search-item">Commodity: {{ search.search_commodity }}</h4>
+                        <p class="search-item">Year: {{ search.search_year }}</p>
+                        <p class="search-item">Time Searched: {{ search.saved_timestamp }}</p>
                     </div>
 
                     <div class="search-actions">
-                        <a href="{% url 'data-page' search.id %}" class="explore-btn">
-                            Explore
+                        <a href="{{ search.saved_url }}" class="primary-btn">
+                            Continue
                         </a>
 
                         <button onclick="openDeleteModal('{{search.id}}')" 
@@ -97,27 +80,24 @@ Saved Searches
                         </div>
                     </div>
                 </div>
-
             {% endfor %}
         </div>
-
     {% else %}
         <!-- EMPTY STATE -->
         <div class="empty-state">
             <h1>No Searches</h1>
-            <a href="{% url 'search' %}" class="primary-btn">Search</a>
+            <a href="{% url 'search' %}" class="primary-btn">Explore</a>
         </div>
     {% endif %}
 </div>
 
 <script>
-function openDeleteModal(id) {
-    document.getElementById('delete-modal-' + id).style.display = 'flex';
-}
+    function openDeleteModal(id) {
+        document.getElementById('delete-modal-' + id).style.display = 'flex';
+    }
 
-function closeDeleteModal(id) {
-    document.getElementById('delete-modal-' + id).style.display = 'none';
-}
+    function closeDeleteModal(id) {
+        document.getElementById('delete-modal-' + id).style.display = 'none';
+    }
 </script>
-
 {% endblock %}

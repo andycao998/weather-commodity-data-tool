@@ -46,7 +46,7 @@ body {
 .filter-bar select {
     padding: 8px 12px;
     border-radius: 6px;
-    border: 1px solid #ccc;
+    border: 1px solid #fff;
 }
 
 .primary-btn {
@@ -55,7 +55,6 @@ body {
     padding: 10px 20px;
     border-radius: 6px;
     text-decoration: none;
-    font-weight: bold;
 }
 
 .secondary-btn {
@@ -79,8 +78,9 @@ body {
 .delete-btn {
     background-color: red;
     color: white;
-    padding: 8px 16px;
+    padding: 10px 20px;
     border-radius: 6px;
+    font-size: 16px;
     border: none;
     cursor: pointer;
 }
@@ -105,12 +105,8 @@ body {
     max-width: 70%;
 }
 
-.search-title {
+.search-item {
     margin: 0 0 8px 0;
-}
-
-.search-description {
-    margin: 0;
     color: #555;
 }
 

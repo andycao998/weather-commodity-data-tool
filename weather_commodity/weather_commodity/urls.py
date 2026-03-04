@@ -22,4 +22,5 @@ urlpatterns = [
     path('', include('public_pages_app.urls')),
     path('search/', include('historical_search_app.urls')),
     path('', include('users_app.urls')),
+    path('dashboard/', include('dashboard_app.urls')),
 ]
