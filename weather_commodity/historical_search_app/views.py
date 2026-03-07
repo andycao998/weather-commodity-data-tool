@@ -150,7 +150,7 @@ def fetch_data(request):
     year2 = (request.GET.get('year2'))
     lat = float(request.GET.get('lat'))
     long = float(request.GET.get('long'))
-    name = request.GET.get('commodity')
+    name = request.GET.get('commodity', '').lower()
     stage = request.GET.get('stage', 'pollination')
     variable = request.GET.get('variable', 'prcp')
     commodity_tickers = {
