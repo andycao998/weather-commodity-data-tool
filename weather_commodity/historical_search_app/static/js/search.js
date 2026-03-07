@@ -49,6 +49,9 @@ function selectCommodity(commodity) {
     } else if (commodity == 'Wheat') {
         displayWheatMap();
         map.setView([38, -99], 5)
+    } else if (commodity == 'Cotton') {
+        displayCottonMap();
+        map.setView([30, -92], 5)
     }
 }
 
@@ -72,6 +75,16 @@ function wheatStyle() {
     };
 }
 
+function cottonStyle() {
+    return {
+        fillColor: "#1fd91c",
+        weight: 2,
+        opacity: 1,
+        color: "#2bb628",
+        fillOpacity: 0.2
+    };
+}
+
 async function displayCornMap() {
     const response = await fetch("/static/media/corn_map.geojson");
     const data = await response.json();
@@ -85,6 +98,14 @@ async function displayWheatMap() {
     const data = await response.json();
     L.geoJson(data, {
         style: wheatStyle
+    }).addTo(map);
+}
+
+async function displayCottonMap() {
+    const response = await fetch("/static/media/cotton_map.geojson");
+    const data = await response.json();
+    L.geoJson(data, {
+        style: cottonStyle
     }).addTo(map);
 }
 
@@ -120,4 +141,5 @@ function displayCornMarkers() {
     //     })
     // })
 }
+
 
