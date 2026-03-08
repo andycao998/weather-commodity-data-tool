@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}
+Timeline
+{% endblock %}
+{% block css %}
+
+<link rel="stylesheet" href="{% static 'css/timeline.css' %}">
+{% endblock %}
+{% block content %}
+
+<div class="timeline-container">
+
+<!-- COMMODITY SELECT -->
+<form method="get" class="filter-bar">
+
+    <select name="commodity" onchange="this.form.submit()">
+        <option value="">Select Commodity</option>
+        {% for commodity in commodities %}
+            {% if commodity|safe == selected_commodity %}
+                <option value="{{ commodity }}" selected>{{ commodity }}</option>
+            {% else %}
+                <option value="{{ commodity }}">{{ commodity }}</option>
+            {% endif %}
+        {% endfor %}
+    </select>
+
+</form>
+
+
+<div class="timeline-layout">
+
+    <!-- LEFT SIDE TIMELINE -->
+    <div class="timeline-left">
+
+        <div class="selected-year" id="yearDisplay">
+            {{ selected_year|default:"2013" }}
+        </div>
+
+        <div class="slider-container">
+
+            <span>2000</span>
+
+            <input
+                type="range"
+                min="2000"
+                max="2025"
+                value="{{ selected_year|default:'2013' }}"
+                class="timeline-slider"
+                id="timelineSlider"
+            >
+
+            <span>2025</span>
+
+        </div>
+
+        <p class="timeline-description">
+            Interactive timeline that will tell you commodity data
+            from the time period selected.
+        </p>
+
+    </div>
+
+
+    <!-- RIGHT SIDE INFO PANEL -->
+    <div class="timeline-info">
+
+        {% if not selected_commodity %}
+            <div class="empty-state">
+                <h3>Select a commodity to view data</h3>
+            </div>
+
+        {% elif not commodity_data %}
+            <div class="empty-state">
+                <h3>No Data Available</h3>
+            </div>
+
+        {% else %}
+            <h3>{{ selected_commodity }}</h3>
+
+            <p>
+                Year: {{ selected_year }}
+            </p>
+
+            <p>
+                Price: {{ commodity_data.price }}
+            </p>
+
+            <p class="data-source">
+                Data Source: {{ commodity_data.source }}
+            </p>
+
+        {% endif %}
+
+    </div>
+
+</div>
+```
+
+</div>
+
+<script>
+
+const slider = document.getElementById("timelineSlider");
+const yearDisplay = document.getElementById("yearDisplay");
+
+slider.oninput = function() {
+
+    yearDisplay.innerHTML = this.value;
+
+    const params = new URLSearchParams(window.location.search);
+
+    params.set("year", this.value);
+
+    window.location.search = params.toString();
+}
+
+</script>
+
+{% endblock %}

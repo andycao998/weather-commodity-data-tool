@@ -1,0 +1,45 @@
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth.decorators import login_required
+from django.views.decorators.csrf import csrf_exempt
+from django.http import JsonResponse
+from users_app.models import SavedSearches  
+import json
+from urllib.parse import urlparse, parse_qs
+from django.shortcuts import render
+from .models import CommodityPrice
+
+
+@login_required
+def timeline(request):
+
+    # Get filters from URL
+    selected_commodity = request.GET.get("commodity")
+    selected_year = request.GET.get("year")
+
+    commodity_data = None
+
+    # Get list of commodities
+    commodities = CommodityPrice.objects.values_list(
+        "commodity", flat=True
+    ).distinct()
+
+    # Default year
+    if not selected_year:
+        selected_year = "2013"
+
+    # Get data if commodity selected
+    if selected_commodity:
+
+        commodity_data = CommodityPrice.objects.filter(
+            commodity=selected_commodity,
+            year=selected_year
+        ).first()
+
+    context = {
+        "commodities": commodities,
+        "selected_commodity": selected_commodity,
+        "selected_year": selected_year,
+        "commodity_data": commodity_data,
+    }
+
+    return render(request, "timeline.html", context)

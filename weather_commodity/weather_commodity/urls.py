@@ -23,4 +23,5 @@ urlpatterns = [
     path('search/', include('historical_search_app.urls')),
     path('', include('users_app.urls')),
     path('dashboard/', include('dashboard_app.urls')),
+    path('timeline/', include ('timeline_app.urls'))
 ]
