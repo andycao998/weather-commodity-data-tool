@@ -6,124 +6,14 @@ import meteostat as ms
 import pandas as pd
 import json
 import numpy as np
+import pwlf
+from sklearn.feature_selection import mutual_info_regression
 
 def search(request):
     return render(request, 'search/search.html')
 
 def data(request):
-    station = request.GET.get('station')
-    station_name = request.GET.get('station_name', station)
-    temp = request.GET.get('temp')
-    temp_unit = request.GET.get('temp_unit')
-    precip = request.GET.get('precip')
-    precip_unit = request.GET.get('precip_unit')
-    cmd_ticker = request.GET.get('cmd_ticker')
-    cmd_name = request.GET.get('cmd_name')
-
-    target_temperature = convert_temp(float(temp), temp_unit)
-    target_precipitation = convert_precipitation(float(precip), precip_unit)
-
-    temperature_tolerance = 1.39
-    precipitation_tolerance = 2.5
-
-    results_data, summary = get_data(
-        station_id=station,
-        target_temperature=target_temperature,
-        temp_unit=temp_unit,
-        target_precipitation=target_precipitation,
-        precip_unit=precip_unit,
-        cmd_ticker=cmd_ticker
-    )
-
-    context = {
-        'station': station,
-        'station_name': station_name,
-        'temp': temp,
-        'temp_unit': temp_unit,
-        'precip': precip,
-        'precip_unit': precip_unit,
-        'cmd_ticker': cmd_ticker,
-        'cmd_name': cmd_name,
-        'target_temperature': round(target_temperature, 2),
-        'target_precipitation': round(target_precipitation, 2),
-        'temperature_tolerance': temperature_tolerance,
-        'precipitation_tolerance': precipitation_tolerance,
-        'results': results_data,
-        'summary': summary,
-    }
-    return render(request, 'search/data.html', context)
-
-def convert_temp(value, unit):
-    if unit == '°F':
-        return (value - 32) * 5 / 9
-    return value
-
-def reconvert_temp(value, unit):
-    if unit == '°F':
-        return (value * 1.8) + 32
-    return value
-
-def convert_precipitation(value, unit):
-    if unit == 'in':
-        return value * 25.4
-    return value
-
-def reconvert_precipitation(value, unit):
-    if unit == 'in':
-        return value / 25.4
-    return value
-
-def get_data(station_id, target_temperature, temp_unit, target_precipitation, precip_unit, cmd_ticker):
-    precipipation_tolerance=2.5
-    temperature_tolerance=1.39
-
-    weather_query_data = (DailyWeather.objects
-        .filter(station_id=station_id, tmax__isnull=False,tmin__isnull=False,)
-        .annotate(avg_temp=ExpressionWrapper((F('tmax') + F('tmin')) / 2.0, output_field=FloatField()))
-        .filter(avg_temp__gte=target_temperature - temperature_tolerance, avg_temp__lte=target_temperature + temperature_tolerance,)
-    )
-
-    weather_query_data = weather_query_data.filter(
-        prcp__isnull=False,
-        prcp__gte=max(target_precipitation - precipipation_tolerance, 0),
-        prcp__lte=target_precipitation + precipipation_tolerance,
-    )
-
-    weather_query_data = weather_query_data.order_by('date')
-    
-    weather_data_rows = list(weather_query_data.values('date', 'tmax', 'tmin', 'prcp', 'awnd', 'snow', 'avg_temp'))
-
-    matching_dates = [row['date'] for row in weather_data_rows]
-    commodity_qs = CommodityPrice.objects.filter(
-        symbol=cmd_ticker,
-        date__in=matching_dates
-    )
-    commodity_by_date = {row.date: row for row in commodity_qs}
-
-    results = []
-    for weather_row in weather_data_rows:
-        commodity = commodity_by_date.get(weather_row['date'])
-        results.append({
-            'date': weather_row['date'],
-            'avg_temp': round(reconvert_temp(weather_row['avg_temp'], temp_unit), 2),
-            'tmax': round(reconvert_temp(weather_row['tmax'], temp_unit), 2),
-            'tmin': round(reconvert_temp(weather_row['tmin'], temp_unit), 2),
-            'prcp': round(reconvert_precipitation(weather_row['prcp'], precip_unit), 2),
-            'awnd': weather_row['awnd'],
-            'snow': round(reconvert_precipitation(weather_row['snow'], precip_unit), 2),
-            'commodity_open': commodity.open if commodity else None,
-            'commodity_high': commodity.high if commodity else None,
-            'commodity_low': commodity.low if commodity else None,
-            'commodity_close': commodity.close if commodity else None,
-            'commodity_volume': commodity.volume if commodity else None,
-        })
-
-    combined_data = {
-        'total_weather_matches': len(results),
-        'with_commodity_data': sum(1 for row in results if row['commodity_close'] is not None),
-    }
-
-    return results, combined_data
+    return render(request, 'search/data.html')
 
 def get_year_ranges(year):
     if year >= 2002:
@@ -150,7 +40,7 @@ def fetch_data(request):
     year2 = (request.GET.get('year2'))
     lat = float(request.GET.get('lat'))
     long = float(request.GET.get('long'))
-    name = request.GET.get('commodity', '').lower()
+    name = request.GET.get('commodity', 'corn').lower()
     stage = request.GET.get('stage', 'pollination')
     variable = request.GET.get('variable', 'prcp')
     commodity_tickers = {
@@ -183,6 +73,8 @@ def fetch_data(request):
     # Charts #3 and #4 data - overview and attempt at correlation
     shown_df, corr_df, x1, y1, x2, y2, r, r2 = get_selected_variable_data(central_df, daily_df, name, year, location, variable, stage)
     dataset_1, dataset_2, shown_title, var_data_type, var_data_label_1, var_data_label_2, var_data_label_scale, var_data_border_color_1, var_data_background_color_1, var_data_border_color_2, var_data_background_color_2, corr_title, var_corr, var_corr_label, var_corr_label_x, var_corr_label_y, var_corr_border_color, var_corr_background_color = get_selected_variable_labels(name, year, start, end, variable)
+    
+    output_df, xs, ys, low_bound, normal_bound, high_bound, low_mean, normal_mean, high_mean  = predictor(request)
 
     # Highlight date ranges on the charts corresponding to crop-specific growth stages
     planting_periods = get_annotation_periods('planting', name, start.year, year, control_start.year)
@@ -232,6 +124,16 @@ def fetch_data(request):
         'pollination_periods': json.dumps(pollination_periods),
         'fill_periods': json.dumps(fill_periods),
         'harvest_periods': json.dumps(harvest_periods),
+        'output_var': output_df[variable].values.tolist(),
+        'output_close': output_df['close'].values.tolist(),
+        'output_x_seg': xs,
+        'output_y_seg': ys,
+        'output_low_bound': low_bound,
+        'output_normal_bound': normal_bound,
+        'output_high_bound': high_bound,
+        'output_low_mean': low_mean,
+        'output_normal_mean': normal_mean,
+        'output_high_mean': high_mean,
     }
 
     return render(request, 'search/data.html', context)
@@ -399,8 +301,11 @@ def segment_by_stage(name, df, stage='pollination'):
     else: # pollination
         start, end = get_pollination_period(name, 2000)
 
-    df = df[((df.index.month == start.month) & (df.index.day >= start.day)) |
-            ((df.index.month == end.month) & (df.index.day <= end.day))]
+    if start.month == end.month:
+        df = df[(df.index.month == start.month) & (df.index.day >= start.day) & (df.index.day <= end.day)]
+    else:
+        df = df[((df.index.month == start.month) & (df.index.day >= start.day)) |
+                ((df.index.month == end.month) & (df.index.day <= end.day))]
     
     return df
 
@@ -416,11 +321,15 @@ def show_precipitation(df, name, year, location):
 
     return prcp_df
 
-def correlate_precipitation(df, name, stage='pollination'):
+def correlate_precipitation(df, name, stage='pollination', pct_change=False):
     prcp_df = df[['prcp', 'close']]
     prcp_df = prcp_df.bfill()
     prcp_df['prcp'] = prcp_df['prcp'].rolling(window=7).sum() # Rolling 7-day total precipitation
-    prcp_df['close'] = prcp_df['close'].shift(-21) # 3 weeks lag
+
+    if pct_change:
+        prcp_df['close'] = (prcp_df['close'].shift(-21) / prcp_df['close'] - 1) * 100
+    else:
+        prcp_df['close'] = prcp_df['close'].shift(-21) # 3 weeks lag
     
     prcp_df = segment_by_stage(name, prcp_df, stage)
     prcp_df['prcp'] = prcp_df['prcp'].fillna(0)
@@ -447,12 +356,16 @@ def show_heat_stress(df, name, year, daily_df):
 
     return temp_df
 
-def correlate_heat_stress(df, name, stage='pollination'):
+def correlate_heat_stress(df, name, stage='pollination', pct_change=False):
     calculate_heat_stress(name, df)
     h_stress_df = df[['h_stress', 'close']]
     h_stress_df = h_stress_df.bfill()
     h_stress_df['h_stress'] = h_stress_df['h_stress'].rolling(window=7).sum()
-    h_stress_df['close'] = h_stress_df['close'].shift(-21)
+
+    if pct_change:
+        h_stress_df['close'] = (h_stress_df['close'].shift(-21) / h_stress_df['close'] - 1) * 100
+    else:
+        h_stress_df['close'] = h_stress_df['close'].shift(-21)
     
     h_stress_df = segment_by_stage(name, h_stress_df, stage)
 
@@ -653,3 +566,94 @@ def get_harvest_period(commodity_name, year):
         return [date(year, 9, 14), date(year, 11, 14)]
     elif commodity_name == 'wheat':
         return [date(year, 6, 30), date(year, 7, 15)]
+
+def predictor(request):
+    location = ms.Point(41.15, -91.1)
+    name = request.GET.get('commodity', 'corn').lower()
+    stage = request.GET.get('stage', 'pollination')
+    variable = request.GET.get('variable', 'prcp')
+    commodity_tickers = {
+        'corn': 'ZC=F',
+        'wheat': 'ZW=F',
+    }
+    cmd_ticker = commodity_tickers.get(name)
+    pct_change = False
+
+    try:
+        if pct_change:
+            df = pd.read_csv(f'historical_search_app/static/save_data/{name}_{stage}_{variable}_pct.csv')
+        else:
+            df = pd.read_csv(f'historical_search_app/static/save_data/{name}_{stage}_{variable}_agg.csv')
+    except FileNotFoundError:
+        df = get_station_data(location, date(2000, 1, 1), date(2025, 12, 31))
+        _, daily_df = join_weather_commodity_data(df, cmd_ticker)
+
+        if variable == 'prcp':
+            corr_df = correlate_precipitation(daily_df, name, stage, pct_change)
+        elif variable == 'h_stress':
+            corr_df = correlate_heat_stress(daily_df, name, stage, pct_change)
+
+        df = corr_df[0]
+        if pct_change:
+            df.to_csv(f'historical_search_app/static/save_data/{name}_{stage}_{variable}_pct.csv')
+        else:
+            df.to_csv(f'historical_search_app/static/save_data/{name}_{stage}_{variable}_agg.csv')
+
+    # print(df)
+    x = df[variable].values
+    y = df['close'].values
+
+    breaks = {
+        'corn-planting-prcp': [min(x), 12.7, 29.2, 66, max(x)],
+        'corn-growth-prcp': [min(x), 12.7, 29.2, 66, max(x)],
+        'corn-pollination-prcp': [min(x), 12.7, 29.2, 66, max(x)],
+        'corn-fill-prcp': [min(x), 12.7, 29.2, 66, max(x)],
+        'corn-harvest-prcp': [min(x), 29.2, 60, max(x)],
+    }
+
+    ranges = {
+        'corn-low-prcp': [float(min(x)), 20],
+        'corn-normal-prcp': [38.1, 63.5],
+        'corn-high-prcp': [76.2, float(max(x))],
+    }
+    # low = df[variable].quantile(0.05)
+    # high = df[variable].quantile(0.95)
+    # dry = df[df[variable] <= low]
+    # wet = df[df[variable] >= high]
+    # norm = df[(df[variable] > low) & (df[variable] < high)]
+    # print(dry['close'].mean())
+    # print(wet['close'].mean())
+    # print(norm['close'].mean())
+
+    # df["abs_return"] = abs(df['close'])
+
+    # print(df.groupby(pd.qcut(df[variable], 5))["abs_return"].mean())
+
+    model = pwlf.PiecewiseLinFit(x, y)
+    x_segments = breaks.get(f'{name}-{stage}-{variable}')
+    model.fit_with_breaks(x_segments)
+    # x_segments = np.linspace(min(x), max(x), num=5)
+    # x_segments = model.fit(2)
+    y_segments = model.predict(x_segments)
+
+    x_segments = [float(x) for x in x_segments]
+    y_segments = y_segments.tolist()
+
+    print(x_segments)
+    print(y_segments)
+
+    low_bound = ranges.get(f'{name}-low-{variable}')
+    normal_bound = ranges.get(f'{name}-normal-{variable}')
+    high_bound = ranges.get(f'{name}-high-{variable}')
+
+    low_mean = round(df[df[variable] <= low_bound[1]]['close'].mean(), 2)
+    normal_mean = round(df[(df[variable] > normal_bound[0]) &
+                           (df[variable] < normal_bound[1])]['close'].mean(), 2)
+    high_mean = round(df[df[variable] >= high_bound[0]]['close'].mean(), 2)
+
+    # print(low_mean)
+    # print(normal_mean)
+    # print(high_mean)
+    # mi = mutual_info_regression(df[variable].values.reshape(-1, 1), df['close'].values)
+    # print(mi)
+    return df, x_segments, y_segments, low_bound, normal_bound, high_bound, low_mean, normal_mean, high_mean 
