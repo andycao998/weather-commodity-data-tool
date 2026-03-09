@@ -74,7 +74,7 @@ def fetch_data(request):
     shown_df, corr_df, x1, y1, x2, y2, r, r2 = get_selected_variable_data(central_df, daily_df, name, year, location, variable, stage)
     dataset_1, dataset_2, shown_title, var_data_type, var_data_label_1, var_data_label_2, var_data_label_scale, var_data_border_color_1, var_data_background_color_1, var_data_border_color_2, var_data_background_color_2, corr_title, var_corr, var_corr_label, var_corr_label_x, var_corr_label_y, var_corr_border_color, var_corr_background_color = get_selected_variable_labels(name, year, start, end, variable)
     
-    output_df, xs, ys, low_bound, normal_bound, high_bound, low_mean, normal_mean, high_mean  = predictor(request)
+    output_df, xs, ys, low_bound, normal_bound, high_bound, low_mean, normal_mean, high_mean, total_mean, top_10_threshold, top_10_low_obs, top_10_low_pct = predictor(request)
 
     # Highlight date ranges on the charts corresponding to crop-specific growth stages
     planting_periods = get_annotation_periods('planting', name, start.year, year, control_start.year)
@@ -134,6 +134,10 @@ def fetch_data(request):
         'output_low_mean': low_mean,
         'output_normal_mean': normal_mean,
         'output_high_mean': high_mean,
+        'output_total_mean': total_mean,
+        'output_top_10_threshold': top_10_threshold,
+        'output_top_10_low_obs': top_10_low_obs,
+        'output_top_10_low_pct': top_10_low_pct,
     }
 
     return render(request, 'search/data.html', context)
@@ -647,13 +651,26 @@ def predictor(request):
     high_bound = ranges.get(f'{name}-high-{variable}')
 
     low_mean = round(df[df[variable] <= low_bound[1]]['close'].mean(), 2)
+    # print(f'std: {df[df[variable] <= low_bound[1]]['close'].std()}, n={len(df[df[variable] <= low_bound[1]]['close'])}')
     normal_mean = round(df[(df[variable] > normal_bound[0]) &
                            (df[variable] < normal_bound[1])]['close'].mean(), 2)
+    # print(f'std: {df[(df[variable] > normal_bound[0]) &
+    #                        (df[variable] < normal_bound[1])]['close'].std()}, n={len(df[(df[variable] > normal_bound[0]) &
+    #                        (df[variable] < normal_bound[1])]['close'])}')
     high_mean = round(df[df[variable] >= high_bound[0]]['close'].mean(), 2)
+    # print(f'std: {df[df[variable] >= high_bound[0]]['close'].std()}, n={len(df[df[variable] >= high_bound[0]]['close'])}')
+    total_mean = round(df['close'].mean(), 2)
+    top_10_threshold = round(df['close'].quantile(0.9), 2)
+    top_10_low_var = df[(df['close'] >= top_10_threshold) & (df[variable] <= low_bound[1])]
+    top_10_low_obs = round((len(top_10_low_var) / len(df[df[variable] <= low_bound[1]]) * 100), 2)
+    top_10_low_pct = round((len(top_10_low_var) / len(df[(df['close'] >= top_10_threshold)]) * 100), 2)
+    # print(f'{df[(df['close'] >= top_10_threshold) & (df[variable] <= low_bound[1])]}')
+    # print(f'{len(df[(df['close'] >= top_10_threshold) & (df[variable] <= low_bound[1])]) / len(df[df[variable] <= low_bound[1]])}')
+    # print(f'{len(df[(df['close'] >= top_10_threshold) & (df[variable] <= low_bound[1])]) / len(df[(df['close'] >= top_10_threshold)])}')
 
     # print(low_mean)
     # print(normal_mean)
     # print(high_mean)
     # mi = mutual_info_regression(df[variable].values.reshape(-1, 1), df['close'].values)
     # print(mi)
-    return df, x_segments, y_segments, low_bound, normal_bound, high_bound, low_mean, normal_mean, high_mean 
+    return df, x_segments, y_segments, low_bound, normal_bound, high_bound, low_mean, normal_mean, high_mean, total_mean, top_10_threshold, top_10_low_obs, top_10_low_pct

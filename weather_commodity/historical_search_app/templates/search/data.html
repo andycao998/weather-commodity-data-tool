@@ -831,8 +831,8 @@ Data
                     data: lineData2,
                     type: "line",
                     showLine: true,
-                    borderColor: "rgba(0, 0, 0, 0.8)",
-                    backgroundColor: "rgba(0, 0, 0, 0.5)",
+                    borderColor: "rgba(0, 0, 0, 0.4)",
+                    backgroundColor: "rgba(0, 0, 0, 0.25)",
                     order: 0,
                 }
             ]
@@ -856,8 +856,15 @@ Data
                             label: {
                                 display: true,
                                 content: "Low " + {{ var_data_label_1|safe }},
-                                yAdjust: -15,
+                                position: "start",
+                                textAlign: "center",
                             },
+                        },
+                        lowLabel: {
+                            type: "label",
+                            xValue: {{ output_low_bound }}[1],
+                            yValue: {{ output_top_10_threshold }},
+                            content: ["% of top 10% within low range: {{ output_top_10_low_obs }}", "% total of top 10% observations: {{ output_top_10_low_pct }}"]
                         },
                         normalBound: {
                             type: "box",
@@ -867,7 +874,8 @@ Data
                             label: {
                                 display: true,
                                 content: "Normal " + {{ var_data_label_1|safe }},
-                                yAdjust: -15,
+                                position: "start",
+                                textAlign: "center",
                             },
                         },
                         highBound: {
@@ -878,7 +886,8 @@ Data
                             label: {
                                 display: true,
                                 content: "High " + {{ var_data_label_1|safe }},
-                                yAdjust: -15,
+                                position: "start",
+                                textAlign: "center",
                             },
                         },
                         lowMean: {
@@ -887,7 +896,8 @@ Data
                             xMax: {{ output_low_bound }}[1],
                             yMin: {{ output_low_mean }},
                             yMax: {{ output_low_mean }},
-                            borderDash: [2, 5],
+                            borderDash: [10, 20],
+                            borderColor: "rgba(118, 31, 23, 1)",
                             label: {
                                 display: true,
                                 backgroundColor: 'rgba(0,0,0,0)',
@@ -903,7 +913,8 @@ Data
                             xMax: {{ output_normal_bound }}[1],
                             yMin: {{ output_normal_mean }},
                             yMax: {{ output_normal_mean }},
-                            borderDash: [2, 5],
+                            borderDash: [10, 20],
+                            borderColor: "rgba(1, 50, 32, 1)",
                             label: {
                                 display: true,
                                 backgroundColor: 'rgba(0,0,0,0)',
@@ -919,7 +930,8 @@ Data
                             xMax: {{ output_high_bound }}[1],
                             yMin: {{ output_high_mean }},
                             yMax: {{ output_high_mean }},
-                            borderDash: [2, 5],
+                            borderDash: [10, 20],
+                            borderColor: "rgba(128, 0, 128, 1)",
                             label: {
                                 display: true,
                                 backgroundColor: 'rgba(0,0,0,0)',
@@ -929,15 +941,36 @@ Data
                                 content: "Mean: {{ output_high_mean }}",
                             },
                         },
+                        totalMean: {
+                            type: "line",
+                            yMin: {{ output_total_mean }},
+                            yMax: {{ output_total_mean }},
+                            borderDash: [2, 5],
+                            label: {
+                                display: true,
+                                backgroundColor: 'rgba(0,0,0,0)',
+                                borderWidth: 0,
+                                yAdjust: -10,
+                                color: '#000',
+                                content: "Mean: {{ output_total_mean }}",
+                            },
+                        },
+                        top10Threshold: {
+                            type: "line",
+                            yMin: {{ output_top_10_threshold }},
+                            yMax: {{ output_top_10_threshold }},
+                            borderDash: [2, 5],
+                            label: {
+                                display: true,
+                                backgroundColor: 'rgba(0,0,0,0)',
+                                borderWidth: 0,
+                                yAdjust: -10,
+                                color: '#000',
+                                content: "Top 10%: {{ output_top_10_threshold }}",
+                            },
+                        }
                     }
                 },
-                // subtitle: {
-                //     display: true,
-                //     text: "R: {{ rs.0 }}, R²: {{ rs.1 }}",
-                //     font: {
-                //         size: 14,
-                //     },
-                // },
                 zoom: {
                     pan: {
                         enabled: true,
