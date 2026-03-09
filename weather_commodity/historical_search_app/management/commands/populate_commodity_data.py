@@ -18,7 +18,9 @@ class Command(BaseCommand):
         # Map symbol to name
         commodity_names = {
             'ZC=F': 'Corn',
-            'ZW=F': 'Wheat'
+            'ZW=F': 'Wheat',
+            
+            'ZO=F': 'Oats',
         }
 
         max_retries = 4

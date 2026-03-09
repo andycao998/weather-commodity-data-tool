@@ -156,6 +156,8 @@ def fetch_data(request):
     commodity_tickers = {
         'corn': 'ZC=F',
         'wheat': 'ZW=F',
+
+        'oats': 'ZO=F',
     }
 
     cmd_ticker = commodity_tickers.get(name)
@@ -629,27 +631,38 @@ def get_planting_period(commodity_name, year):
         return [date(year, 4, 14), date(year, 5, 7)]
     elif commodity_name == 'wheat':
         return [date(year - 1, 9, 15), date(year - 1, 10, 31)]
+    elif commodity_name == "oats":
+        return [date(year,3,15), date(year,4,30)]
 
 def get_growth_period(commodity_name, year):
     if commodity_name == 'corn':
         return [date(year, 6, 1), date(year, 6, 30)]
     elif commodity_name == 'wheat':
         return [date(year, 2, 1), date(year, 4, 30)]
+    elif commodity_name == "oats":
+        return [date(year, 5, 1), date(year, 6, 15)]
 
 def get_pollination_period(commodity_name, year):
     if commodity_name == 'corn':
         return [date(year, 7, 1), date(year, 7, 14)]
     elif commodity_name == 'wheat':
         return [date(year, 5, 15), date(year, 5, 30)]
+    elif commodity_name == "oats":
+        return [date(year, 6, 15), date(year, 7, 5)]
+
 
 def get_fill_period(commodity_name, year):
     if commodity_name == 'corn':
         return [date(year, 7, 21), date(year, 9, 14)]
     elif commodity_name == 'wheat':
         return [date(year, 5, 30), date(year, 6, 30)]
+    elif commodity_name == "oats":
+        return [date(year, 7, 5), date(year, 7, 25)]
 
 def get_harvest_period(commodity_name, year):
     if commodity_name == 'corn':
         return [date(year, 9, 14), date(year, 11, 14)]
     elif commodity_name == 'wheat':
         return [date(year, 6, 30), date(year, 7, 15)]
+    elif commodity_name == "oats":
+        return [date(year, 7, 25), date(year, 8, 30)]
