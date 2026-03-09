@@ -6,7 +6,7 @@ from users_app.models import SavedSearches
 import json
 from urllib.parse import urlparse, parse_qs
 from django.shortcuts import render
-from .models import CommodityPrice
+from historical_search_app.models import CommodityPrice
 
 
 @login_required
@@ -20,7 +20,7 @@ def timeline(request):
 
     # Get list of commodities
     commodities = CommodityPrice.objects.values_list(
-        "commodity", flat=True
+        "name", flat=True
     ).distinct()
 
     # Default year
