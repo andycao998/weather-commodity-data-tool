@@ -74,7 +74,7 @@ def fetch_data(request):
     shown_df, corr_df, x1, y1, x2, y2, r, r2 = get_selected_variable_data(central_df, daily_df, name, year, location, variable, stage)
     dataset_1, dataset_2, shown_title, var_data_type, var_data_label_1, var_data_label_2, var_data_label_scale, var_data_border_color_1, var_data_background_color_1, var_data_border_color_2, var_data_background_color_2, corr_title, var_corr, var_corr_label, var_corr_label_x, var_corr_label_y, var_corr_border_color, var_corr_background_color = get_selected_variable_labels(name, year, start, end, variable)
     
-    output_df, xs, ys, low_bound, normal_bound, high_bound, low_mean, normal_mean, high_mean, total_mean, top_10_threshold, top_10_low_obs, top_10_low_pct = predictor(request)
+    output_df, output_title, output_variable_name, xs, ys, low_bound, normal_bound, high_bound, low_mean, normal_mean, high_mean, total_mean, top_10_threshold, top_10_low_obs, top_10_low_pct = predictor(request)
 
     # Highlight date ranges on the charts corresponding to crop-specific growth stages
     planting_periods = get_annotation_periods('planting', name, start.year, year, control_start.year)
@@ -124,6 +124,8 @@ def fetch_data(request):
         'pollination_periods': json.dumps(pollination_periods),
         'fill_periods': json.dumps(fill_periods),
         'harvest_periods': json.dumps(harvest_periods),
+        'output_title': json.dumps(output_title),
+        'output_var_name': json.dumps(output_variable_name),
         'output_var': output_df[variable].values.tolist(),
         'output_close': output_df['close'].values.tolist(),
         'output_x_seg': xs,
@@ -583,6 +585,12 @@ def predictor(request):
     cmd_ticker = commodity_tickers.get(name)
     pct_change = False
 
+    variables = {
+        'prcp': 'Precipitation',
+        'h_stress': 'Heat Stress',
+        # 'gdd': 'Growing Degree Days',
+    }
+
     try:
         if pct_change:
             df = pd.read_csv(f'historical_search_app/static/save_data/{name}_{stage}_{variable}_pct.csv')
@@ -611,27 +619,42 @@ def predictor(request):
         'corn-planting-prcp': [min(x), 12.7, 29.2, 66, max(x)],
         'corn-growth-prcp': [min(x), 12.7, 29.2, 66, max(x)],
         'corn-pollination-prcp': [min(x), 12.7, 29.2, 66, max(x)],
-        'corn-fill-prcp': [min(x), 12.7, 29.2, 66, max(x)],
-        'corn-harvest-prcp': [min(x), 29.2, 60, max(x)],
+        'corn-fill-prcp': [min(x), 20, 66, max(x)],
+        'corn-harvest-prcp': [min(x), 29.2, 55, max(x)],
+        'corn-planting-h_stress': [min(x), 2, 5, max(x)],
+        'corn-growth-h_stress': [min(x), 2, 5, max(x)],
+        'corn-pollination-h_stress': [min(x), 2, 5, max(x)],
+        'corn-fill-h_stress': [min(x), 2, 5, max(x)],
+        'corn-harvest-h_stress': [min(x), 2, 5, max(x)],
+        'wheat-planting-prcp': [min(x), 5, 29.2, 66, max(x)],
+        'wheat-growth-prcp': [min(x), 5, 29.2, 66, max(x)],
+        'wheat-pollination-prcp': [min(x), 5, 29.2, 66, max(x)],
+        'wheat-fill-prcp': [min(x), 5, 29.2, 66, max(x)],
+        'wheat-harvest-prcp': [min(x), 5, 29.2, 66, max(x)],
+        'wheat-planting-h_stress': [min(x), 2, 5, max(x)],
+        'wheat-growth-h_stress': [min(x), 2, 5, max(x)],
+        'wheat-pollination-h_stress': [min(x), 2, 5, max(x)],
+        'wheat-fill-h_stress': [min(x), 2, 5, max(x)],
+        'wheat-harvest-h_stress': [min(x), 2, 5, max(x)],
     }
 
     ranges = {
         'corn-low-prcp': [float(min(x)), 20],
         'corn-normal-prcp': [38.1, 63.5],
         'corn-high-prcp': [76.2, float(max(x))],
+        'corn-low-h_stress': [float(min(x)), 2],
+        'corn-normal-h_stress': [2, 5],
+        'corn-high-h_stress': [5, float(max(x)) if max(x) > 5 else 7],
+        # 'corn-low-gdd': [float(min(x)), 70],
+        # 'corn-normal-gdd': [70, 140],
+        # 'corn-high-gdd': [140, float(max(x)) if max(x) > 140 else 180],
+        'wheat-low-prcp': [float(min(x)), 5],
+        'wheat-normal-prcp': [6, 30],
+        'wheat-high-prcp': [38, float(max(x))],
+        'wheat-low-h_stress': [float(min(x)), 2],
+        'wheat-normal-h_stress': [2, 4],
+        'wheat-high-h_stress': [4, float(max(x)) if max(x) > 5 else 7],
     }
-    # low = df[variable].quantile(0.05)
-    # high = df[variable].quantile(0.95)
-    # dry = df[df[variable] <= low]
-    # wet = df[df[variable] >= high]
-    # norm = df[(df[variable] > low) & (df[variable] < high)]
-    # print(dry['close'].mean())
-    # print(wet['close'].mean())
-    # print(norm['close'].mean())
-
-    # df["abs_return"] = abs(df['close'])
-
-    # print(df.groupby(pd.qcut(df[variable], 5))["abs_return"].mean())
 
     model = pwlf.PiecewiseLinFit(x, y)
     x_segments = breaks.get(f'{name}-{stage}-{variable}')
@@ -654,23 +677,21 @@ def predictor(request):
     # print(f'std: {df[df[variable] <= low_bound[1]]['close'].std()}, n={len(df[df[variable] <= low_bound[1]]['close'])}')
     normal_mean = round(df[(df[variable] > normal_bound[0]) &
                            (df[variable] < normal_bound[1])]['close'].mean(), 2)
+    if np.isnan(normal_mean):
+        normal_mean = 0
     # print(f'std: {df[(df[variable] > normal_bound[0]) &
     #                        (df[variable] < normal_bound[1])]['close'].std()}, n={len(df[(df[variable] > normal_bound[0]) &
     #                        (df[variable] < normal_bound[1])]['close'])}')
     high_mean = round(df[df[variable] >= high_bound[0]]['close'].mean(), 2)
+    if np.isnan(high_mean):
+        high_mean = 0
     # print(f'std: {df[df[variable] >= high_bound[0]]['close'].std()}, n={len(df[df[variable] >= high_bound[0]]['close'])}')
     total_mean = round(df['close'].mean(), 2)
     top_10_threshold = round(df['close'].quantile(0.9), 2)
     top_10_low_var = df[(df['close'] >= top_10_threshold) & (df[variable] <= low_bound[1])]
     top_10_low_obs = round((len(top_10_low_var) / len(df[df[variable] <= low_bound[1]]) * 100), 2)
     top_10_low_pct = round((len(top_10_low_var) / len(df[(df['close'] >= top_10_threshold)]) * 100), 2)
-    # print(f'{df[(df['close'] >= top_10_threshold) & (df[variable] <= low_bound[1])]}')
-    # print(f'{len(df[(df['close'] >= top_10_threshold) & (df[variable] <= low_bound[1])]) / len(df[df[variable] <= low_bound[1]])}')
-    # print(f'{len(df[(df['close'] >= top_10_threshold) & (df[variable] <= low_bound[1])]) / len(df[(df['close'] >= top_10_threshold)])}')
 
-    # print(low_mean)
-    # print(normal_mean)
-    # print(high_mean)
-    # mi = mutual_info_regression(df[variable].values.reshape(-1, 1), df['close'].values)
-    # print(mi)
-    return df, x_segments, y_segments, low_bound, normal_bound, high_bound, low_mean, normal_mean, high_mean, total_mean, top_10_threshold, top_10_low_obs, top_10_low_pct
+    title = variables.get(f'{variable}') + f' vs. {name.title()} (2000-2025)'
+
+    return df, title, variables.get(f'{variable}'), x_segments, y_segments, low_bound, normal_bound, high_bound, low_mean, normal_mean, high_mean, total_mean, top_10_threshold, top_10_low_obs, top_10_low_pct

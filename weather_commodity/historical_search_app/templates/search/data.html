@@ -24,7 +24,7 @@ Data
         <select id="variable-selection" name="variable-input" onchange="updateVariable(this)" style="padding: 10px;">
             <option value="prcp">Precipitation</option>
             <option value="h_stress">Heat Stress</option>
-            <option value="gdd">Growing Degree Days</option>
+            <!-- <option value="gdd">Growing Degree Days</option> -->
         </select>
     </div>
 
@@ -841,7 +841,7 @@ Data
             plugins: {
                 title: {
                     display: true,
-                    text: {{ title_corr|safe }},
+                    text: {{ output_title|safe }},
                     font: {
                         size: 18,
                     },
@@ -855,16 +855,32 @@ Data
                             backgroundColor: 'rgba(255, 0, 0, 0.1)',
                             label: {
                                 display: true,
-                                content: "Low " + {{ var_data_label_1|safe }},
+                                content: "Low " + {{ output_var_name|safe }},
                                 position: "start",
                                 textAlign: "center",
                             },
                         },
                         lowLabel: {
-                            type: "label",
-                            xValue: {{ output_low_bound }}[1],
-                            yValue: {{ output_top_10_threshold }},
-                            content: ["% of top 10% within low range: {{ output_top_10_low_obs }}", "% total of top 10% observations: {{ output_top_10_low_pct }}"]
+                            type: "box",
+                            display: true,
+                            xMin: {{ output_low_bound }}[0],
+                            xMax: {{ output_low_bound }}[1],
+                            yMin: {{ output_top_10_threshold }},
+                            backgroundColor: 'rgba(0, 0, 0, 0)',
+                            borderWidth: 0,
+                            label: {
+                                display: false,
+                                position: "end",
+                                content: ["Top10% Points: {{ output_top_10_low_obs }}%", "Top10% Total: {{ output_top_10_low_pct }}%"]
+                            },
+                            enter({element}, event) {
+                                element.label.options.display = true;
+                                return true;
+                            },
+                            leave({element}, event) {
+                                element.label.options.display = false;
+                                return true;
+                            }
                         },
                         normalBound: {
                             type: "box",
@@ -873,9 +889,10 @@ Data
                             backgroundColor: 'rgba(41, 195, 0, 0.1)',
                             label: {
                                 display: true,
-                                content: "Normal " + {{ var_data_label_1|safe }},
+                                content: "Normal " + {{ output_var_name|safe }},
                                 position: "start",
                                 textAlign: "center",
+                                yAdjust: 15,
                             },
                         },
                         highBound: {
@@ -885,7 +902,7 @@ Data
                             backgroundColor: 'rgba(157, 0, 255, 0.1)',
                             label: {
                                 display: true,
-                                content: "High " + {{ var_data_label_1|safe }},
+                                content: "High " + {{ output_var_name|safe }},
                                 position: "start",
                                 textAlign: "center",
                             },
@@ -899,13 +916,21 @@ Data
                             borderDash: [10, 20],
                             borderColor: "rgba(118, 31, 23, 1)",
                             label: {
-                                display: true,
-                                backgroundColor: 'rgba(0,0,0,0)',
+                                display: false,
+                                backgroundColor: 'rgba(255, 0, 0, 1)',
                                 borderWidth: 0,
                                 yAdjust: -10,
                                 color: '#000',
                                 content: "Mean: {{ output_low_mean }}",
                             },
+                            enter({element}, event) {
+                                element.label.options.display = true;
+                                return true;
+                            },
+                            leave({element}, event) {
+                                element.label.options.display = false;
+                                return true;
+                            }
                         },
                         normalMean: {
                             type: "line",
@@ -916,13 +941,21 @@ Data
                             borderDash: [10, 20],
                             borderColor: "rgba(1, 50, 32, 1)",
                             label: {
-                                display: true,
-                                backgroundColor: 'rgba(0,0,0,0)',
+                                display: false,
+                                backgroundColor: 'rgba(0,255,0,1)',
                                 borderWidth: 0,
                                 yAdjust: -10,
                                 color: '#000',
                                 content: "Mean: {{ output_normal_mean }}",
                             },
+                            enter({element}, event) {
+                                element.label.options.display = true;
+                                return true;
+                            },
+                            leave({element}, event) {
+                                element.label.options.display = false;
+                                return true;
+                            }
                         },
                         highMean: {
                             type: "line",
@@ -933,13 +966,21 @@ Data
                             borderDash: [10, 20],
                             borderColor: "rgba(128, 0, 128, 1)",
                             label: {
-                                display: true,
-                                backgroundColor: 'rgba(0,0,0,0)',
+                                display: false,
+                                backgroundColor: 'rgba(128, 0, 128, 1)',
                                 borderWidth: 0,
                                 yAdjust: -10,
                                 color: '#000',
                                 content: "Mean: {{ output_high_mean }}",
                             },
+                            enter({element}, event) {
+                                element.label.options.display = true;
+                                return true;
+                            },
+                            leave({element}, event) {
+                                element.label.options.display = false;
+                                return true;
+                            }
                         },
                         totalMean: {
                             type: "line",
