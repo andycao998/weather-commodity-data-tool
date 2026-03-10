@@ -50,7 +50,7 @@ function selectCommodity(commodity) {
         displayWheatMap();
         map.setView([38, -99], 5)
     } else if (commodity == 'Oats') {
-        displayWheatMap();
+        displayOatsMap();
         map.setView([45, -96], 5)
     }
 }
@@ -103,7 +103,7 @@ async function displayWheatMap() {
 }
 
 async function displayOatsMap() {
-    const response = await fetch("/static/media/oats_map.geojson");
+    const response = await fetch("/static/media/oat_map.geojson");
     const data = await response.json();
     L.geoJson(data, {
         style: oatsStyle

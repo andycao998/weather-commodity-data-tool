@@ -581,6 +581,8 @@ def calculate_heat_stress(commodity_name, df):
         stress_temp = 35 # 35 degrees C = 95 degrees F
     elif commodity_name == 'wheat':
         stress_temp = 30 # 30 degrees C = 86 degrees F
+    elif commodity_name == 'oats':
+        stress_temp = 30 # 30 degrees C = 86 degrees F
 
     # Heat stress = number of degrees above the threshold temperature, with a 2 degree buffer where stress is half as impactful (so there is more data - anywhere from 30-35 C is considered some level of stress anyways)
     df['h_stress'] = np.where(df['tmax'] >= stress_temp, 
@@ -595,6 +597,8 @@ def calculate_gdd(commodity_name, df):
         base_temp = 10 # 10 degrees C = 50 degrees F
     elif commodity_name == 'wheat':
         base_temp = 0 # 0 degrees C = 32 degrees F
+    elif commodity_name == 'oats':
+        base_temp = 5 # 5 degrees C = 40 degrees F
 
     # Take average temp for the day and subtract crop-specific base temp
     df['gdd'] = (df['temp'] - base_temp).clip(lower=0)
