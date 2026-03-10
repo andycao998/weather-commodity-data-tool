@@ -25,7 +25,8 @@ map.on('click', function(e) {
             const year2 = document.getElementById("compare-year-input").value;
             const variable = document.getElementById("variable-input").value;
             const stage = document.getElementById("stage-input").value;
-            let url = `/search/fetch-data/?commodity=${commodity}&year=${year1}&lat=${lat}&long=${long}&variable=${variable}&stage=${stage}`;
+            const energy = document.getElementById("energy-input").value;
+            let url = `/search/fetch-data/?commodity=${commodity}&year=${year1}&lat=${lat}&long=${long}&variable=${variable}&stage=${stage}&energy=${energy}`;
 
             if(year2 !== "")
             {

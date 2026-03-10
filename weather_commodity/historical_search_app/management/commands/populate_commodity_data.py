@@ -21,6 +21,8 @@ class Command(BaseCommand):
             'ZW=F': 'Wheat',            
             'ZO=F': 'Oats',
             'CT=F': 'Cotton',
+            'CL=F': 'Crude Oil',
+            'NG=F': 'Natural Gas'
         }
 
         max_retries = 4
