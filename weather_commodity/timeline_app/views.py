@@ -31,9 +31,27 @@ def timeline(request):
     if selected_commodity:
 
         commodity_data = CommodityPrice.objects.filter(
-            commodity=selected_commodity,
-            year=selected_year
-        ).first()
+        commodity=selected_commodity,
+        year=selected_year
+    ).order_by("date")
+
+    
+    # Frontend fetch data dynamically
+    commodity = request.GET.get("commodity")
+    year = request.GET.get("year")
+
+    data = CommodityPrice.objects.filter(
+        commodity=commodity,
+        year=year
+    ).order_by("date").values("date", "price")
+
+    #return JsonResponse(list(data), safe=False)
+
+    #delete_search
+    #def delete_search(request, id):
+     #   search = get_object_or_404(SavedSearches, id=id)
+      #  search.delete()
+       # return redirect('dashboard_app')
 
     context = {
         "commodities": commodities,
@@ -43,3 +61,4 @@ def timeline(request):
     }
 
     return render(request, "timeline.html", context)
+    
