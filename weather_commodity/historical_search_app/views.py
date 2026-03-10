@@ -156,6 +156,7 @@ def fetch_data(request):
     commodity_tickers = {
         'corn': 'ZC=F',
         'wheat': 'ZW=F',
+        'cotton': 'CT=F',
     }
 
     cmd_ticker = commodity_tickers.get(name)
@@ -266,6 +267,7 @@ def get_station_data(location, start, end):
     df['time'] = pd.to_datetime(df['time']).dt.date
     df = df.set_index('time')
     df.index.name = 'date'
+    print(df[date(2009, 7, 7):date(2009, 7, 30)])
     return df
 
 def join_weather_commodity_data(weather_df, commodity):
@@ -579,6 +581,8 @@ def calculate_heat_stress(commodity_name, df):
         stress_temp = 35 # 35 degrees C = 95 degrees F
     elif commodity_name == 'wheat':
         stress_temp = 30 # 30 degrees C = 86 degrees F
+    elif commodity_name == 'cotton':
+        stress_temp = 35 # 35 degrees C = 95 degrees F
 
     # Heat stress = number of degrees above the threshold temperature, with a 2 degree buffer where stress is half as impactful (so there is more data - anywhere from 30-35 C is considered some level of stress anyways)
     df['h_stress'] = np.where(df['tmax'] >= stress_temp, 
@@ -593,6 +597,8 @@ def calculate_gdd(commodity_name, df):
         base_temp = 10 # 10 degrees C = 50 degrees F
     elif commodity_name == 'wheat':
         base_temp = 0 # 0 degrees C = 32 degrees F
+    elif commodity_name == 'cotton':
+        base_temp = 15.5 # 15.5 degrees C = 60 degrees F
 
     # Take average temp for the day and subtract crop-specific base temp
     df['gdd'] = (df['temp'] - base_temp).clip(lower=0)
@@ -629,27 +635,37 @@ def get_planting_period(commodity_name, year):
         return [date(year, 4, 14), date(year, 5, 7)]
     elif commodity_name == 'wheat':
         return [date(year - 1, 9, 15), date(year - 1, 10, 31)]
+    elif commodity_name == 'cotton':
+        return [date(year, 4, 14), date(year, 5, 21)]
 
 def get_growth_period(commodity_name, year):
     if commodity_name == 'corn':
         return [date(year, 6, 1), date(year, 6, 30)]
     elif commodity_name == 'wheat':
         return [date(year, 2, 1), date(year, 4, 30)]
+    elif commodity_name == 'cotton':
+        return [date(year, 5, 21), date(year, 6, 30)]
 
 def get_pollination_period(commodity_name, year):
     if commodity_name == 'corn':
         return [date(year, 7, 1), date(year, 7, 14)]
     elif commodity_name == 'wheat':
         return [date(year, 5, 15), date(year, 5, 30)]
+    elif commodity_name == 'cotton':
+        return [date(year, 6, 30), date(year, 7, 21)]
 
 def get_fill_period(commodity_name, year):
     if commodity_name == 'corn':
         return [date(year, 7, 21), date(year, 9, 14)]
     elif commodity_name == 'wheat':
         return [date(year, 5, 30), date(year, 6, 30)]
+    elif commodity_name == 'cotton':
+        return [date(year, 7, 21), date(year, 9, 14)]
 
 def get_harvest_period(commodity_name, year):
     if commodity_name == 'corn':
         return [date(year, 9, 14), date(year, 11, 14)]
     elif commodity_name == 'wheat':
         return [date(year, 6, 30), date(year, 7, 15)]
+    elif commodity_name == 'cotton':
+        return [date(year, 9, 15), date(year, 10, 31)]
