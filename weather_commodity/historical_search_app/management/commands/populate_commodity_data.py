@@ -18,9 +18,9 @@ class Command(BaseCommand):
         # Map symbol to name
         commodity_names = {
             'ZC=F': 'Corn',
-            'ZW=F': 'Wheat',
-            
+            'ZW=F': 'Wheat',            
             'ZO=F': 'Oats',
+            'CT=F': 'Cotton',
         }
 
         max_retries = 4
@@ -71,3 +71,4 @@ class Command(BaseCommand):
         
         CommodityPrice.objects.bulk_create(objects, batch_size=1000, ignore_conflicts=True)
         print("Finished creating and adding objects")
+
