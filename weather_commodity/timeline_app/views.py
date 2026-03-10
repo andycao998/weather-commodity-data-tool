@@ -31,15 +31,15 @@ def timeline(request):
     if selected_commodity:
 
         commodity_data = CommodityPrice.objects.filter(
-        commodity=selected_commodity,
-        year=selected_year
+        name=selected_commodity,
+        date=(str(selected_year), "01", "01")
     ).order_by("date")
 
     
     # Frontend fetch data dynamically
     #data = CommodityPrice.objects.filter(
-     #   commodity=selected_commodity,
-      #  year=selected_year
+     #   search_commodity=selected_commodity,
+      #  search_year=selected_year
     #).order_by("date").values("date", "price")
 
     #return JsonResponse(list(data), safe=False)
