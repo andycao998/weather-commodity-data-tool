@@ -49,6 +49,9 @@ function selectCommodity(commodity) {
     } else if (commodity == 'Wheat') {
         displayWheatMap();
         map.setView([38, -99], 5)
+    } else if (commodity == 'Oats') {
+        displayOatsMap();
+        map.setView([45, -96], 5)
     } else if (commodity == 'Cotton') {
         displayCottonMap();
         map.setView([30, -92], 5)
@@ -71,6 +74,16 @@ function wheatStyle() {
         weight: 2,
         opacity: 1,
         color: "#b46c00",
+        fillOpacity: 0.2
+    };
+}
+
+function oatsStyle() {
+    return {
+        fillColor: "#e8d451",
+        weight: 2,
+        opacity: 1,
+        color: "#b5a848",
         fillOpacity: 0.2
     };
 }
@@ -101,6 +114,14 @@ async function displayWheatMap() {
     }).addTo(map);
 }
 
+async function displayOatsMap() {
+    const response = await fetch("/static/media/oat_map.geojson");
+    const data = await response.json();
+    L.geoJson(data, {
+        style: oatsStyle
+    }).addTo(map);
+}
+  
 async function displayCottonMap() {
     const response = await fetch("/static/media/cotton_map.geojson");
     const data = await response.json();

@@ -1,0 +1,31 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "US Oats Belt (Approximate)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-104, 49],
+            [-100, 48.5],
+            [-96, 48],
+            [-92, 47],
+            [-89, 46],
+            [-87.5, 44.5],
+            [-88.5, 43],
+            [-91, 42.5],
+            [-95, 42],
+            [-99, 43],
+            [-102, 45],
+            [-104, 47],
+            [-104, 49]
+          ]
+        ]
+      }
+    }
+  ]
+}
