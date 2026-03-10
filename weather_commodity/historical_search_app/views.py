@@ -195,7 +195,7 @@ def fetch_data(request):
     harvest_periods = get_annotation_periods('harvest', name, start.year, year, control_start.year)
 
     energy_names = {'CL=F': 'Crude Oil', 'NG=F': 'Natural Gas'}
-    energy_df, energy_xy_x, energy_xy_y, energy_r, energy_r2, energy_label, _ = correlate_energy_commodity(
+    energy_df, energy_xy_x, energy_xy_y, energy_r, energy_r2, energy_label, energy_ticker, energy_border_color, energy_background_color = correlate_energy_commodity(
         cmd_ticker, energy_ticker, start, end
     )
 
@@ -251,6 +251,8 @@ def fetch_data(request):
         'energy_r': round(energy_r, 2),
         'energy_r2': round(energy_r2, 2),
         'energy_corr_title': json.dumps(f'{name.title()} vs. {energy_names.get(energy_ticker, energy_ticker)} Correlation ({start.year}-{end.year})'),
+        'energy_border_color': json.dumps(energy_border_color),
+        'energy_background_color': json.dumps(energy_background_color),
         'commodity_name': name.title(),
     }
 
@@ -443,6 +445,11 @@ def correlate_energy_commodity(agriculture_ticker, energy_ticker, start, end):
         'NG=F': 'Natural Gas'
     }
 
+    commodities_colors = {
+        'CL=F': ['rgba(101, 67, 33, 0.8)', 'rgba(101, 67, 33, 0.4)'],
+        'NG=F': ['rgba(75, 0, 130, 0.8)', 'rgba(75, 0, 130, 0.4)']
+    }
+
     agirculture_q = CommodityPrice.objects.filter(symbol=agriculture_ticker, date__range=[start,end]).values('date', 'close')
 
     agirculture_df = pd.DataFrame.from_records(agirculture_q)
@@ -473,7 +480,9 @@ def correlate_energy_commodity(agriculture_ticker, energy_ticker, start, end):
 
     x1, y1, x2, y2, r, r2 = calculate_corr_values(x, y) 
 
-    return inner_join, [x1, x2], [y1, y2], r, r2, commodities.get(energy_ticker, energy_ticker), energy_ticker
+    colors = commodities_colors.get(energy_ticker, energy_ticker)
+
+    return inner_join, [x1, x2], [y1, y2], r, r2, commodities.get(energy_ticker, energy_ticker), energy_ticker, colors[0], colors[1]
 
 def correlate_precipitation(df, name, stage='pollination'):
     prcp_df = df[['prcp', 'close']]

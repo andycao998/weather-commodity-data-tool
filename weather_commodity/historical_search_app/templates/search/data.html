@@ -48,8 +48,8 @@ Data
 
     <div style="display:flex; justify-content:center;">
         <select id="energy-selection" name="energy-input" onchange="updateEnergy(this)" style="padding: 10px;">
-            <option value="CL=F" {% if energy_selected == 'CL=F' %}selected{% endif %}>Crude Oil</option>
-            <option value="NG=F" {% if energy_selected == 'NG=F' %}selected{% endif %}>Natural Gas</option>
+            <option value="CL=F">Crude Oil</option>
+            <option value="NG=F">Natural Gas</option>
         </select>
     </div>
 
@@ -833,8 +833,8 @@ Data
                     data: {{ energy_close }},
                     borderWidth: 2,
                     yAxisID: "yEnergy",
-                    borderColor: "rgba(75, 0, 130, 0.8)",
-                    backgroundColor: "rgba(75, 0, 130, 0.25)",
+                    borderColor: {{ energy_border_color|safe }},
+                    backgroundColor: {{ energy_background_color|safe }},
                 }
             ]
         },
@@ -894,8 +894,8 @@ Data
                 {
                     label: "(" + {{ energy_label|safe }} + " Price, {{ commodity_name }} Price)",
                     data: energyScatterData,
-                    borderColor: "rgba(75, 0, 130, 0.8)",
-                    backgroundColor: "rgba(75, 0, 130, 0.4)",
+                    borderColor: {{ energy_border_color|safe }},
+                    backgroundColor: {{ energy_background_color|safe }},
                 },
                 {
                     label: "Regression Line",
