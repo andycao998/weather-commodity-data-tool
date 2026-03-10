@@ -179,24 +179,28 @@ def get_nearby_stations(location):
     stations.sort_values(by='start', inplace=True)
     return stations
 
-def get_station_data(location, start, end):
+def get_station_data(location, start, end, station_id=None):
     # Use nearby stations
     stations = get_nearby_stations(location)
     start = pd.Timestamp(year=start.year, month=1, day=1)
 
-    # Find a station that has data for the start date and has basic temp and prcp data
-    for _, station in stations.iterrows():
-        if station['start'] <= start:
-            df = ms.daily(station['id'], start, end).fetch()
-            if df is not None and 'prcp' in df.columns and df['prcp'].notna().any() and 'temp' in df.columns and df['temp'].notna().any():
-                break
+    if station_id:
+        df = ms.daily(station_id, start, end).fetch()
+    else:
+        # Find a station that has data for the start date and has basic temp and prcp data
+        for _, station in stations.iterrows():
+            if station['start'] <= start:
+                df = ms.daily(station['id'], start, end).fetch()
+                if df is not None and 'prcp' in df.columns and df['prcp'].notna().any() and 'temp' in df.columns and df['temp'].notna().any():
+                    # print(station['id'])
+                    break
     
     # Adjust indices
     df = df.reset_index()
     df['time'] = pd.to_datetime(df['time']).dt.date
     df = df.set_index('time')
     df.index.name = 'date'
-    print(df[date(2009, 7, 7):date(2009, 7, 30)])
+    # print(f'start: {start}, lat: {location.latitude}: {df.head()}')
     return df
 
 def join_weather_commodity_data(weather_df, commodity):
@@ -403,12 +407,10 @@ def correlate_precipitation(df, name, stage='pollination'):
     
     prcp_df = segment_by_stage(name, prcp_df, stage)
     prcp_df['prcp'] = prcp_df['prcp'].fillna(0)
-
     x = prcp_df['prcp'].values
     y = prcp_df['close'].values
 
     x1, y1, x2, y2, r, r2 = calculate_corr_values(x, y)
-
     return prcp_df, x1, y1, x2, y2, r, r2
 
 def show_heat_stress(df, name, year, daily_df):
@@ -577,7 +579,7 @@ def calculate_gdd(commodity_name, df):
     elif commodity_name == 'wheat':
         base_temp = 0 # 0 degrees C = 32 degrees F
     elif commodity_name == 'oats':
-        base_temp = 5 # 5 degrees C = 40 degrees F
+        base_temp = 0 # 0 degrees C = 32 degrees F
     elif commodity_name == 'cotton':
         base_temp = 15.5 # 15.5 degrees C = 60 degrees F
 
@@ -638,7 +640,6 @@ def get_pollination_period(commodity_name, year):
         return [date(year, 5, 15), date(year, 5, 30)]
     elif commodity_name == "oats":
         return [date(year, 6, 15), date(year, 7, 5)]
-
     elif commodity_name == 'cotton':
         return [date(year, 6, 30), date(year, 7, 21)]
 
@@ -663,16 +664,24 @@ def get_harvest_period(commodity_name, year):
         return [date(year, 9, 15), date(year, 10, 31)]
 
 def predictor(request):
-    location = ms.Point(41.15, -91.1)
     name = request.GET.get('commodity', 'corn').lower()
     stage = request.GET.get('stage', 'pollination')
     variable = request.GET.get('variable', 'prcp')
     commodity_tickers = {
         'corn': 'ZC=F',
         'wheat': 'ZW=F',
+        'cotton': 'CT=F',
+        'oats': 'ZO=F',
     }
     cmd_ticker = commodity_tickers.get(name)
-    pct_change = False
+
+    locations = {
+        'corn': ms.Point(41.15, -91.1),
+        'wheat': ms.Point(41.15, -91.1),
+        'cotton': ms.Point(33.80104624556597, -101.07421875),
+        'oats': ms.Point(45.25, -94.1),
+    }
+    location = locations.get(name)
 
     variables = {
         'prcp': 'Precipitation',
@@ -683,9 +692,12 @@ def predictor(request):
     try:
         df = pd.read_csv(f'historical_search_app/static/save_data/{name}_{stage}_{variable}_agg.csv')
     except FileNotFoundError:
-        df = get_station_data(location, date(2000, 1, 1), date(2025, 12, 31))
-        _, daily_df = join_weather_commodity_data(df, cmd_ticker)
+        if name == 'cotton':
+            df = get_station_data(location, date(2000, 1, 1), date(2025, 12, 31), '72363')
+        else:
+            df = get_station_data(location, date(2000, 1, 1), date(2025, 12, 31))
 
+        _, daily_df = join_weather_commodity_data(df, cmd_ticker)
         if variable == 'prcp':
             corr_df = correlate_precipitation(daily_df, name, stage)
         elif variable == 'h_stress':
@@ -719,6 +731,26 @@ def predictor(request):
         'wheat-pollination-h_stress': [min(x), 2, 5, max(x)],
         'wheat-fill-h_stress': [min(x), 2, 5, max(x)],
         'wheat-harvest-h_stress': [min(x), 2, 5, max(x)],
+        'cotton-planting-prcp': [min(x), 5, 29.2, 66, max(x)],
+        'cotton-growth-prcp': [min(x), 5, 29.2, 66, max(x)],
+        'cotton-pollination-prcp': [min(x), 11, 42, max(x)],
+        'cotton-fill-prcp': [min(x), 12.7, 50, max(x)],
+        'cotton-harvest-prcp': [min(x), 12, 29.2, 66, max(x)],
+        'cotton-planting-h_stress': [min(x), 2, 5, max(x)],
+        'cotton-growth-h_stress': [min(x), 2, 5, max(x)],
+        'cotton-pollination-h_stress': [min(x), 2, 5, max(x)],
+        'cotton-fill-h_stress': [min(x), 2, 5, max(x)],
+        'cotton-harvest-h_stress': [min(x), 2, 5, max(x)],
+        'oats-planting-prcp': [min(x), 5, 29.2, 66, max(x)],
+        'oats-growth-prcp': [min(x), 5, 29.2, 66, max(x)],
+        'oats-pollination-prcp': [min(x), 11, 42, max(x)],
+        'oats-fill-prcp': [min(x), 12.7, 50, max(x)],
+        'oats-harvest-prcp': [min(x), 12, 29.2, 66, max(x)],
+        'oats-planting-h_stress': [min(x), 2, 5, max(x)],
+        'oats-growth-h_stress': [min(x), 2, 5, max(x)],
+        'oats-pollination-h_stress': [min(x), 2, 5, max(x)],
+        'oats-fill-h_stress': [min(x), 3, 5, max(x)],
+        'oats-harvest-h_stress': [min(x), 2, 5, max(x)],
     }
 
     ranges = {
@@ -737,6 +769,18 @@ def predictor(request):
         'wheat-low-h_stress': [float(min(x)), 2],
         'wheat-normal-h_stress': [2, 4],
         'wheat-high-h_stress': [4, float(max(x)) if max(x) > 5 else 7],
+        'cotton-low-prcp': [float(min(x)), 13],
+        'cotton-normal-prcp': [19, 50],
+        'cotton-high-prcp': [63, float(max(x))],
+        'cotton-low-h_stress': [float(min(x)), 3],
+        'cotton-normal-h_stress': [3, 5],
+        'cotton-high-h_stress': [5, float(max(x)) if max(x > 5) else 7],
+        'oats-low-prcp': [float(min(x)), 10],
+        'oats-normal-prcp': [15, 37],
+        'oats-high-prcp': [50, float(max(x))],
+        'oats-low-h_stress': [float(min(x)), 2],
+        'oats-normal-h_stress': [2, 4],
+        'oats-high-h_stress': [4, float(max(x)) if max(x) > 5 else 7],
     }
 
     model = pwlf.PiecewiseLinFit(x, y)
