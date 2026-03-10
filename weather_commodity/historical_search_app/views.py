@@ -7,7 +7,6 @@ import pandas as pd
 import json
 import numpy as np
 import pwlf
-from sklearn.feature_selection import mutual_info_regression
 
 def search(request):
     return render(request, 'search/search.html')
