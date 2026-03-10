@@ -37,13 +37,10 @@ def timeline(request):
 
     
     # Frontend fetch data dynamically
-    commodity = request.GET.get("commodity")
-    year = request.GET.get("year")
-
-    data = CommodityPrice.objects.filter(
-        commodity=commodity,
-        year=year
-    ).order_by("date").values("date", "price")
+    #data = CommodityPrice.objects.filter(
+     #   commodity=selected_commodity,
+      #  year=selected_year
+    #).order_by("date").values("date", "price")
 
     #return JsonResponse(list(data), safe=False)
 

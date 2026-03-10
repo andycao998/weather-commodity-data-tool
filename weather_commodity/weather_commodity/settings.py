@@ -41,11 +41,7 @@ INSTALLED_APPS = [
     'public_pages_app',
     'users_app',
     'dashboard_app',
-<<<<<<< HEAD
     'timeline_app',
-=======
-    'timeline_app'
->>>>>>> 0e4234a (Timeline App Initial Backend Code)
 ]
 
 MIDDLEWARE = [
