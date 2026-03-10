@@ -7,6 +7,7 @@ import json
 from urllib.parse import urlparse, parse_qs
 from django.shortcuts import render
 from historical_search_app.models import CommodityPrice
+from datetime import date
 
 
 @login_required
@@ -32,7 +33,7 @@ def timeline(request):
 
         commodity_data = CommodityPrice.objects.filter(
         name=selected_commodity,
-        date=(str(selected_year), "01", "01")
+        date__range=[date(int(selected_year), 1, 1), date(int(selected_year), 12, 31)]
     ).order_by("date")
 
     
