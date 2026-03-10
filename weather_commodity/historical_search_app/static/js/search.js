@@ -25,7 +25,8 @@ map.on('click', function(e) {
             const year2 = document.getElementById("compare-year-input").value;
             const variable = document.getElementById("variable-input").value;
             const stage = document.getElementById("stage-input").value;
-            let url = `/search/fetch-data/?commodity=${commodity}&year=${year1}&lat=${lat}&long=${long}&variable=${variable}&stage=${stage}`;
+            const energy = document.getElementById("energy-input").value;
+            let url = `/search/fetch-data/?commodity=${commodity}&year=${year1}&lat=${lat}&long=${long}&variable=${variable}&stage=${stage}&energy=${energy}`;
 
             if(year2 !== "")
             {
@@ -49,6 +50,12 @@ function selectCommodity(commodity) {
     } else if (commodity == 'Wheat') {
         displayWheatMap();
         map.setView([38, -99], 5)
+    } else if (commodity == 'Oats') {
+        displayOatsMap();
+        map.setView([45, -96], 5)
+    } else if (commodity == 'Cotton') {
+        displayCottonMap();
+        map.setView([30, -92], 5)
     }
 }
 
@@ -72,6 +79,26 @@ function wheatStyle() {
     };
 }
 
+function oatsStyle() {
+    return {
+        fillColor: "#e8d451",
+        weight: 2,
+        opacity: 1,
+        color: "#b5a848",
+        fillOpacity: 0.2
+    };
+}
+
+function cottonStyle() {
+    return {
+        fillColor: "#1fd91c",
+        weight: 2,
+        opacity: 1,
+        color: "#2bb628",
+        fillOpacity: 0.2
+    };
+}
+
 async function displayCornMap() {
     const response = await fetch("/static/media/corn_map.geojson");
     const data = await response.json();
@@ -85,6 +112,22 @@ async function displayWheatMap() {
     const data = await response.json();
     L.geoJson(data, {
         style: wheatStyle
+    }).addTo(map);
+}
+
+async function displayOatsMap() {
+    const response = await fetch("/static/media/oat_map.geojson");
+    const data = await response.json();
+    L.geoJson(data, {
+        style: oatsStyle
+    }).addTo(map);
+}
+  
+async function displayCottonMap() {
+    const response = await fetch("/static/media/cotton_map.geojson");
+    const data = await response.json();
+    L.geoJson(data, {
+        style: cottonStyle
     }).addTo(map);
 }
 
@@ -120,4 +163,5 @@ function displayCornMarkers() {
     //     })
     // })
 }
+
 

@@ -49,6 +49,21 @@ Data
     <div style="width:100%; height:400px; margin-bottom: 40px;">
         <canvas id="output-chart"></canvas>
     </div>
+
+    <div style="display:flex; justify-content:center;">
+        <select id="energy-selection" name="energy-input" onchange="updateEnergy(this)" style="padding: 10px;">
+            <option value="CL=F">Crude Oil</option>
+            <option value="NG=F">Natural Gas</option>
+        </select>
+    </div>
+
+    <div style="width:100%; height:400px; margin-bottom: 40px;">
+        <canvas id="energy-time-chart"></canvas>
+    </div>
+
+    <div style="width:100%; height:400px; margin-bottom: 40px;">
+        <canvas id="energy-scatter-chart"></canvas>
+    </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -1055,6 +1070,138 @@ Data
                         display: true,
                         text: {{ var_corr_label_y|safe }},
                     },
+                }
+            }
+        }
+    });
+
+    const ctxEnergy = document.getElementById("energy-time-chart").getContext("2d");
+
+    new Chart(ctxEnergy, {
+        type: "line",
+        data: {
+            labels: {{ energy_labels|safe }},
+            datasets: [
+                {
+                    label: "{{ commodity_name }} Closing Price",
+                    data: {{ energy_ag_close }},
+                    borderWidth: 2,
+                    yAxisID: "yAg",
+                    borderColor: "rgba(255, 153, 0, 0.8)",
+                    backgroundColor: "rgba(255, 153, 0, 0.25)",
+                },
+                {
+                    label: {{ energy_label|safe }} + " Closing Price",
+                    data: {{ energy_close }},
+                    borderWidth: 2,
+                    yAxisID: "yEnergy",
+                    borderColor: {{ energy_border_color|safe }},
+                    backgroundColor: {{ energy_background_color|safe }},
+                }
+            ]
+        },
+        options: {
+            plugins: {
+                title: {
+                    display: true,
+                    text: {{ energy_title|safe }},
+                    font: { size: 18 }
+                },
+                zoom: {
+                    pan: { enabled: true, mode: "x" },
+                    zoom: {
+                        wheel: { enabled: true },
+                        pinch: { enabled: true },
+                        mode: "x",
+                    },
+                    limits: { x: { min: "original", max: "original" } },
+                }
+            },
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            scales: {
+                x: { type: "time" },
+                yAg: {
+                    type: "linear",
+                    position: "left",
+                    title: { display: true, text: "{{ commodity_name }} Price" },
+                },
+                yEnergy: {
+                    type: "linear",
+                    position: "right",
+                    title: { display: true, text: {{ energy_label|safe }} + " Price" },
+                    grid: { drawOnChartArea: false },
+                }
+            }
+        }
+    });
+
+    const ctxEnergyScatter = document.getElementById("energy-scatter-chart").getContext("2d");
+
+    const energyScatterData = {{ energy_close }}.map((e, i) => ({
+        x: e,
+        y: {{ energy_ag_close }}[i]
+    }));
+
+    const energyLineData = [
+        { x: {{ energy_scatter_x }}[0], y: {{ energy_scatter_y }}[0] },
+        { x: {{ energy_scatter_x }}[1], y: {{ energy_scatter_y }}[1] },
+    ];
+
+    new Chart(ctxEnergyScatter, {
+        type: "scatter",
+        data: {
+            datasets: [
+                {
+                    label: "(" + {{ energy_label|safe }} + " Price, {{ commodity_name }} Price)",
+                    data: energyScatterData,
+                    borderColor: {{ energy_border_color|safe }},
+                    backgroundColor: {{ energy_background_color|safe }},
+                },
+                {
+                    label: "Regression Line",
+                    data: energyLineData,
+                    type: "line",
+                    showLine: true,
+                    borderColor: "rgba(0, 0, 0, 0.4)",
+                    backgroundColor: "rgba(0, 0, 0, 0.25)",
+                }
+            ]
+        },
+        options: {
+            plugins: {
+                title: {
+                    display: true,
+                    text: {{ energy_corr_title|safe }},
+                    font: { size: 18 }
+                },
+                subtitle: {
+                    display: true,
+                    text: "R: {{ energy_r }}, R²: {{ energy_r2 }}",
+                    font: { size: 14 }
+                },
+                zoom: {
+                    pan: { enabled: true, mode: "x" },
+                    zoom: {
+                        wheel: { enabled: true },
+                        pinch: { enabled: true },
+                        mode: "x",
+                    },
+                    limits: { x: { min: "original", max: "original" } },
+                }
+            },
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            scales: {
+                x: {
+                    type: "linear",
+                    title: { display: true, text: {{ energy_label|safe }} + " Closing Price" }
+                },
+                y: {
+                    type: "linear",
+                    title: { display: true, text: "{{ commodity_name }} Closing Price" }
                 }
             }
         }

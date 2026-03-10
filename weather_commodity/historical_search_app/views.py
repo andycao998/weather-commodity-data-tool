@@ -43,9 +43,12 @@ def fetch_data(request):
     name = request.GET.get('commodity', 'corn').lower()
     stage = request.GET.get('stage', 'pollination')
     variable = request.GET.get('variable', 'prcp')
+    energy_ticker = request.GET.get('energy', 'CL=F')
     commodity_tickers = {
         'corn': 'ZC=F',
         'wheat': 'ZW=F',
+        'oats': 'ZO=F',
+        'cotton': 'CT=F'
     }
 
     cmd_ticker = commodity_tickers.get(name)
@@ -82,6 +85,11 @@ def fetch_data(request):
     pollination_periods = get_annotation_periods('pollination', name, start.year, year, control_start.year)
     fill_periods = get_annotation_periods('fill', name, start.year, year, control_start.year)
     harvest_periods = get_annotation_periods('harvest', name, start.year, year, control_start.year)
+
+    energy_names = {'CL=F': 'Crude Oil', 'NG=F': 'Natural Gas'}
+    energy_df, energy_xy_x, energy_xy_y, energy_r, energy_r2, energy_label, energy_ticker, energy_border_color, energy_background_color = correlate_energy_commodity(
+        cmd_ticker, energy_ticker, start, end
+    )
 
     # Organize and pass data to frontend charts
     context = {
@@ -140,6 +148,20 @@ def fetch_data(request):
         'output_top_10_threshold': top_10_threshold,
         'output_top_10_low_obs': top_10_low_obs,
         'output_top_10_low_pct': top_10_low_pct,
+        'energy_selected': energy_ticker,
+        'energy_title': json.dumps(f'{name.title()} vs. {energy_names.get(energy_ticker, energy_ticker)} ({start.year}-{end.year})'),
+        'energy_labels': json.dumps(energy_df.index.strftime('%Y-%m-%d').tolist()) if not energy_df.empty else json.dumps([]),
+        'energy_ag_close': energy_df['agriculture_close'].tolist() if not energy_df.empty else [],
+        'energy_close': energy_df['energy_close'].tolist() if not energy_df.empty else [],
+        'energy_label': json.dumps(energy_names.get(energy_ticker, energy_ticker)),
+        'energy_scatter_x': energy_xy_x,
+        'energy_scatter_y': energy_xy_y,
+        'energy_r': round(energy_r, 2),
+        'energy_r2': round(energy_r2, 2),
+        'energy_corr_title': json.dumps(f'{name.title()} vs. {energy_names.get(energy_ticker, energy_ticker)} Correlation ({start.year}-{end.year})'),
+        'energy_border_color': json.dumps(energy_border_color),
+        'energy_background_color': json.dumps(energy_background_color),
+        'commodity_name': name.title(),
     }
 
     return render(request, 'search/data.html', context)
@@ -174,6 +196,7 @@ def get_station_data(location, start, end):
     df['time'] = pd.to_datetime(df['time']).dt.date
     df = df.set_index('time')
     df.index.name = 'date'
+    print(df[date(2009, 7, 7):date(2009, 7, 30)])
     return df
 
 def join_weather_commodity_data(weather_df, commodity):
@@ -327,15 +350,56 @@ def show_precipitation(df, name, year, location):
 
     return prcp_df
 
-def correlate_precipitation(df, name, stage='pollination', pct_change=False):
+def correlate_energy_commodity(agriculture_ticker, energy_ticker, start, end):
+    commodities = {
+        'CL=F': 'Crude Oil',
+        'NG=F': 'Natural Gas'
+    }
+
+    commodities_colors = {
+        'CL=F': ['rgba(101, 67, 33, 0.8)', 'rgba(101, 67, 33, 0.4)'],
+        'NG=F': ['rgba(75, 0, 130, 0.8)', 'rgba(75, 0, 130, 0.4)']
+    }
+
+    agirculture_q = CommodityPrice.objects.filter(symbol=agriculture_ticker, date__range=[start,end]).values('date', 'close')
+
+    agirculture_df = pd.DataFrame.from_records(agirculture_q)
+
+    energy_q = CommodityPrice.objects.filter(symbol=energy_ticker, date__range=[start,end]).values('date', 'close')
+
+    energy_df = pd.DataFrame.from_records(energy_q)
+
+    if agirculture_df.empty or energy_df.empty:
+        return pd.DataFrame(), [], [], 0, 0, '', ''
+    
+    agirculture_df['date'] = pd.to_datetime(agirculture_df['date'])
+    energy_df['date'] = pd.to_datetime(energy_df['date'])
+
+    agirculture_df = agirculture_df.rename(columns={'close': 'agriculture_close'}).set_index('date')
+    energy_df = energy_df.rename(columns={'close': 'energy_close'}).set_index('date')
+
+    agriculture_weekly = agirculture_df.resample('W').agg({'agriculture_close': 'last'}).dropna()
+    energy_weekly = energy_df.resample('W').agg({'energy_close': 'last'}).dropna()
+
+    inner_join = agriculture_weekly.join(energy_weekly, how='inner').dropna()
+
+    if inner_join.empty or len(inner_join) < 3:
+        return pd.DataFrame(), [], [], 0, 0, 0, 0
+
+    x = inner_join['energy_close'].values
+    y = inner_join['agriculture_close'].values
+
+    x1, y1, x2, y2, r, r2 = calculate_corr_values(x, y) 
+
+    colors = commodities_colors.get(energy_ticker, energy_ticker)
+
+    return inner_join, [x1, x2], [y1, y2], r, r2, commodities.get(energy_ticker, energy_ticker), energy_ticker, colors[0], colors[1]
+
+def correlate_precipitation(df, name, stage='pollination'):
     prcp_df = df[['prcp', 'close']]
     prcp_df = prcp_df.bfill()
     prcp_df['prcp'] = prcp_df['prcp'].rolling(window=7).sum() # Rolling 7-day total precipitation
-
-    if pct_change:
-        prcp_df['close'] = (prcp_df['close'].shift(-21) / prcp_df['close'] - 1) * 100
-    else:
-        prcp_df['close'] = prcp_df['close'].shift(-21) # 3 weeks lag
+    prcp_df['close'] = prcp_df['close'].shift(-21) # 3 weeks lag
     
     prcp_df = segment_by_stage(name, prcp_df, stage)
     prcp_df['prcp'] = prcp_df['prcp'].fillna(0)
@@ -362,16 +426,12 @@ def show_heat_stress(df, name, year, daily_df):
 
     return temp_df
 
-def correlate_heat_stress(df, name, stage='pollination', pct_change=False):
+def correlate_heat_stress(df, name, stage='pollination'):
     calculate_heat_stress(name, df)
     h_stress_df = df[['h_stress', 'close']]
     h_stress_df = h_stress_df.bfill()
     h_stress_df['h_stress'] = h_stress_df['h_stress'].rolling(window=7).sum()
-
-    if pct_change:
-        h_stress_df['close'] = (h_stress_df['close'].shift(-21) / h_stress_df['close'] - 1) * 100
-    else:
-        h_stress_df['close'] = h_stress_df['close'].shift(-21)
+    h_stress_df['close'] = h_stress_df['close'].shift(-21)
     
     h_stress_df = segment_by_stage(name, h_stress_df, stage)
 
@@ -498,6 +558,10 @@ def calculate_heat_stress(commodity_name, df):
         stress_temp = 35 # 35 degrees C = 95 degrees F
     elif commodity_name == 'wheat':
         stress_temp = 30 # 30 degrees C = 86 degrees F
+    elif commodity_name == 'oats':
+        stress_temp = 30 # 30 degrees C = 86 degrees F
+    elif commodity_name == 'cotton':
+        stress_temp = 35 # 35 degrees C = 95 degrees F
 
     # Heat stress = number of degrees above the threshold temperature, with a 2 degree buffer where stress is half as impactful (so there is more data - anywhere from 30-35 C is considered some level of stress anyways)
     df['h_stress'] = np.where(df['tmax'] >= stress_temp, 
@@ -512,6 +576,10 @@ def calculate_gdd(commodity_name, df):
         base_temp = 10 # 10 degrees C = 50 degrees F
     elif commodity_name == 'wheat':
         base_temp = 0 # 0 degrees C = 32 degrees F
+    elif commodity_name == 'oats':
+        base_temp = 5 # 5 degrees C = 40 degrees F
+    elif commodity_name == 'cotton':
+        base_temp = 15.5 # 15.5 degrees C = 60 degrees F
 
     # Take average temp for the day and subtract crop-specific base temp
     df['gdd'] = (df['temp'] - base_temp).clip(lower=0)
@@ -548,30 +616,51 @@ def get_planting_period(commodity_name, year):
         return [date(year, 4, 14), date(year, 5, 7)]
     elif commodity_name == 'wheat':
         return [date(year - 1, 9, 15), date(year - 1, 10, 31)]
+    elif commodity_name == "oats":
+        return [date(year, 3, 15), date(year, 4, 30)]
+    elif commodity_name == 'cotton':
+        return [date(year, 4, 14), date(year, 5, 21)]
 
 def get_growth_period(commodity_name, year):
     if commodity_name == 'corn':
         return [date(year, 6, 1), date(year, 6, 30)]
     elif commodity_name == 'wheat':
         return [date(year, 2, 1), date(year, 4, 30)]
+    elif commodity_name == "oats":
+        return [date(year, 5, 1), date(year, 6, 15)]
+    elif commodity_name == 'cotton':
+        return [date(year, 5, 21), date(year, 6, 30)]
 
 def get_pollination_period(commodity_name, year):
     if commodity_name == 'corn':
         return [date(year, 7, 1), date(year, 7, 14)]
     elif commodity_name == 'wheat':
         return [date(year, 5, 15), date(year, 5, 30)]
+    elif commodity_name == "oats":
+        return [date(year, 6, 15), date(year, 7, 5)]
+
+    elif commodity_name == 'cotton':
+        return [date(year, 6, 30), date(year, 7, 21)]
 
 def get_fill_period(commodity_name, year):
     if commodity_name == 'corn':
         return [date(year, 7, 21), date(year, 9, 14)]
     elif commodity_name == 'wheat':
         return [date(year, 5, 30), date(year, 6, 30)]
+    elif commodity_name == "oats":
+        return [date(year, 7, 5), date(year, 7, 25)]
+    elif commodity_name == 'cotton':
+        return [date(year, 7, 21), date(year, 9, 14)]
 
 def get_harvest_period(commodity_name, year):
     if commodity_name == 'corn':
         return [date(year, 9, 14), date(year, 11, 14)]
     elif commodity_name == 'wheat':
         return [date(year, 6, 30), date(year, 7, 15)]
+    elif commodity_name == "oats":
+        return [date(year, 7, 25), date(year, 8, 30)]
+    elif commodity_name == 'cotton':
+        return [date(year, 9, 15), date(year, 10, 31)]
 
 def predictor(request):
     location = ms.Point(41.15, -91.1)
@@ -592,24 +681,18 @@ def predictor(request):
     }
 
     try:
-        if pct_change:
-            df = pd.read_csv(f'historical_search_app/static/save_data/{name}_{stage}_{variable}_pct.csv')
-        else:
-            df = pd.read_csv(f'historical_search_app/static/save_data/{name}_{stage}_{variable}_agg.csv')
+        df = pd.read_csv(f'historical_search_app/static/save_data/{name}_{stage}_{variable}_agg.csv')
     except FileNotFoundError:
         df = get_station_data(location, date(2000, 1, 1), date(2025, 12, 31))
         _, daily_df = join_weather_commodity_data(df, cmd_ticker)
 
         if variable == 'prcp':
-            corr_df = correlate_precipitation(daily_df, name, stage, pct_change)
+            corr_df = correlate_precipitation(daily_df, name, stage)
         elif variable == 'h_stress':
-            corr_df = correlate_heat_stress(daily_df, name, stage, pct_change)
+            corr_df = correlate_heat_stress(daily_df, name, stage)
 
         df = corr_df[0]
-        if pct_change:
-            df.to_csv(f'historical_search_app/static/save_data/{name}_{stage}_{variable}_pct.csv')
-        else:
-            df.to_csv(f'historical_search_app/static/save_data/{name}_{stage}_{variable}_agg.csv')
+        df.to_csv(f'historical_search_app/static/save_data/{name}_{stage}_{variable}_agg.csv')
 
     # print(df)
     x = df[variable].values
