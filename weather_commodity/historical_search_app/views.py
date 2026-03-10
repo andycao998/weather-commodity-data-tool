@@ -153,11 +153,12 @@ def fetch_data(request):
     name = request.GET.get('commodity', '').lower()
     stage = request.GET.get('stage', 'pollination')
     variable = request.GET.get('variable', 'prcp')
+    energy_ticker = request.GET.get('energy', 'CL=F')
     commodity_tickers = {
         'corn': 'ZC=F',
         'wheat': 'ZW=F',
         'oats': 'ZO=F',
-        'cotton': 'CT=F',
+        'cotton': 'CT=F'
     }
 
     cmd_ticker = commodity_tickers.get(name)
@@ -192,6 +193,11 @@ def fetch_data(request):
     pollination_periods = get_annotation_periods('pollination', name, start.year, year, control_start.year)
     fill_periods = get_annotation_periods('fill', name, start.year, year, control_start.year)
     harvest_periods = get_annotation_periods('harvest', name, start.year, year, control_start.year)
+
+    energy_names = {'CL=F': 'Crude Oil', 'NG=F': 'Natural Gas'}
+    energy_df, energy_xy_x, energy_xy_y, energy_r, energy_r2, energy_label, _ = correlate_energy_commodity(
+        cmd_ticker, energy_ticker, start, end
+    )
 
     # Organize and pass data to frontend charts
     context = {
@@ -234,6 +240,18 @@ def fetch_data(request):
         'pollination_periods': json.dumps(pollination_periods),
         'fill_periods': json.dumps(fill_periods),
         'harvest_periods': json.dumps(harvest_periods),
+        'energy_selected': energy_ticker,
+        'energy_title': json.dumps(f'{name.title()} vs. {energy_names.get(energy_ticker, energy_ticker)} ({start.year}-{end.year})'),
+        'energy_labels': json.dumps(energy_df.index.strftime('%Y-%m-%d').tolist()) if not energy_df.empty else json.dumps([]),
+        'energy_ag_close': energy_df['agriculture_close'].tolist() if not energy_df.empty else [],
+        'energy_close': energy_df['energy_close'].tolist() if not energy_df.empty else [],
+        'energy_label': json.dumps(energy_names.get(energy_ticker, energy_ticker)),
+        'energy_scatter_x': energy_xy_x,
+        'energy_scatter_y': energy_xy_y,
+        'energy_r': round(energy_r, 2),
+        'energy_r2': round(energy_r2, 2),
+        'energy_corr_title': json.dumps(f'{name.title()} vs. {energy_names.get(energy_ticker, energy_ticker)} Correlation ({start.year}-{end.year})'),
+        'commodity_name': name.title(),
     }
 
     return render(request, 'search/data.html', context)
@@ -418,6 +436,44 @@ def show_precipitation(df, name, year, location):
     prcp_df = prcp_df.bfill()
 
     return prcp_df
+
+def correlate_energy_commodity(agriculture_ticker, energy_ticker, start, end):
+    commodities = {
+        'CL=F': 'Crude Oil',
+        'NG=F': 'Natural Gas'
+    }
+
+    agirculture_q = CommodityPrice.objects.filter(symbol=agriculture_ticker, date__range=[start,end]).values('date', 'close')
+
+    agirculture_df = pd.DataFrame.from_records(agirculture_q)
+
+    energy_q = CommodityPrice.objects.filter(symbol=energy_ticker, date__range=[start,end]).values('date', 'close')
+
+    energy_df = pd.DataFrame.from_records(energy_q)
+
+    if agirculture_df.empty or energy_df.empty:
+        return pd.DataFrame(), [], [], 0, 0, '', ''
+    
+    agirculture_df['date'] = pd.to_datetime(agirculture_df['date'])
+    energy_df['date'] = pd.to_datetime(energy_df['date'])
+
+    agirculture_df = agirculture_df.rename(columns={'close': 'agriculture_close'}).set_index('date')
+    energy_df = energy_df.rename(columns={'close': 'energy_close'}).set_index('date')
+
+    agriculture_weekly = agirculture_df.resample('W').agg({'agriculture_close': 'last'}).dropna()
+    energy_weekly = energy_df.resample('W').agg({'energy_close': 'last'}).dropna()
+
+    inner_join = agriculture_weekly.join(energy_weekly, how='inner').dropna()
+
+    if inner_join.empty or len(inner_join) < 3:
+        return pd.DataFrame(), [], [], 0, 0, 0, 0
+
+    x = inner_join['energy_close'].values
+    y = inner_join['agriculture_close'].values
+
+    x1, y1, x2, y2, r, r2 = calculate_corr_values(x, y) 
+
+    return inner_join, [x1, x2], [y1, y2], r, r2, commodities.get(energy_ticker, energy_ticker), energy_ticker
 
 def correlate_precipitation(df, name, stage='pollination'):
     prcp_df = df[['prcp', 'close']]
