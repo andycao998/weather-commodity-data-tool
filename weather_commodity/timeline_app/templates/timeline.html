@@ -13,9 +13,7 @@ Timeline
 
 <!-- COMMODITY SELECT -->
 <form method="get" class="filter-bar">
-
-    <select name="commodity" onchange="this.form.submit()">
-        <option value="">Select Commodity</option>
+    <select name="commodity" onchange="updateCommodity(this)">
         {% for commodity in commodities %}
             {% if commodity|safe == selected_commodity %}
                 <option value="{{ commodity }}" selected>{{ commodity }}</option>
@@ -24,45 +22,34 @@ Timeline
             {% endif %}
         {% endfor %}
     </select>
-
 </form>
 
+<div style="width:100%; height:350px; margin-bottom: 40px;">
+    <canvas id="commodity-chart"></canvas>
+</div>
+
+<div id="content"style="width: 100%;">
+    <div>2000</div>
+    <div id="rangeWrapper">
+        <sl-range id="range1" min="2000" max="2025" step="1" value="2008"></sl-range>
+        <sl-range id="range2" min="2000" max="2025" step="1" value="2016"></sl-range>
+    </div>
+    <div>2025</div>
+</div>
 
 <div class="timeline-layout">
-
     <!-- LEFT SIDE TIMELINE -->
     <div class="timeline-left">
+        
 
-        <div class="selected-year" id="yearDisplay">
-            {{ selected_year|default:"2013" }}
-        </div>
-
-        <div class="slider-container">
-
-            <span>2000</span>
-
-            <input
-                type="range"
-                min="2000"
-                max="2025"
-                value="{{ selected_year|default:'2013' }}"
-                class="timeline-slider"
-                id="timelineSlider"
-            >
-
-            <span>2025</span>
-
-        </div>
-
-        <p class="timeline-description">
+        <!-- <p class="timeline-description">
             Interactive timeline that will tell you commodity data
             from the time period selected.
-        </p>
-
+        </p> -->
     </div>
 
 
-    <!-- RIGHT SIDE INFO PANEL -->
+    <!-- RIGHT SIDE INFO PANEL
     <div class="timeline-info">
 
         {% if not selected_commodity %}
@@ -79,7 +66,7 @@ Timeline
             <h3>{{ selected_commodity }}</h3>
 
             <p>
-                Year: {{ selected_year }}
+                {{ selected_years }}
             </p>
 
             <p>
@@ -92,29 +79,85 @@ Timeline
 
         {% endif %}
 
-    </div>
+    </div> -->
 
-</div>
-```
-
-</div>
-
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+<script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom/dist/chartjs-plugin-zoom.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@2.1.1/dist/chartjs-plugin-annotation.min.js"></script>
 <script>
+    const ctx = document.getElementById("commodity-chart").getContext("2d");
 
-const slider = document.getElementById("timelineSlider");
-const yearDisplay = document.getElementById("yearDisplay");
-
-slider.oninput = function() {
-
-    yearDisplay.innerHTML = this.value;
-
-    const params = new URLSearchParams(window.location.search);
-
-    params.set("year", this.value);
-
-    window.location.search = params.toString();
-}
-
+    new Chart(ctx, {
+        type: "line",
+        data: {
+            labels: {{ labels|safe }},
+            datasets: [
+                {
+                    type: "line",
+                    label: "Closing Price",
+                    data: {{ close }},
+                    borderWidth: 2,
+                    yAxisID: "yPrice",
+                }
+            ]
+        },
+        options: {
+            plugins: {
+                title: {
+                    display: true,
+                    text: "abc",
+                    font: {
+                        size: 18,
+                    }
+                },
+                zoom: {
+                    pan: {
+                        enabled: true,
+                        mode: "x",
+                    },
+                    zoom: {
+                        wheel: {
+                            enabled: true,
+                        },
+                        pinch: {
+                            enabled: true,
+                        },
+                        mode: "x",
+                    },
+                    limits: {
+                        x: {
+                            min: "original",
+                            max: "original",
+                        },
+                    },
+                },
+            },
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: "index",
+                intersect: false,
+            },
+            scales: {
+                x: {
+                    type: "time",
+                },
+                yPrice: {
+                    type: "linear",
+                    position: "left",
+                    title: {
+                        display: true,
+                        text: "Closing Price",
+                    },
+                    grid: {
+                        drawOnChartArea: false
+                    }
+                }
+            }
+        }
+    });
 </script>
-
+<script src="{% static 'js/timeline.js' %}"></script>
 {% endblock %}

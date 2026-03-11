@@ -134,3 +134,35 @@ width:100%;
 }
 
 }
+
+@import 'https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.20.1/cdn/themes/light.css';
+
+#content {
+  display: flex;
+  flex-direction: row;
+  gap: 1rem;
+  width: clamp(100px, 100%, 500px);
+  margin-top: 50px;
+}
+
+#rangeWrapper {
+  flex: 1;
+  position: relative;
+  
+  sl-range {
+    position: absolute;
+    width: 100%;
+    --track-color: var(--sl-color-neutral-200);
+    
+    &#range1 {
+      --track-color-active: var(--track-color);
+      --track-color-inactive: var(--sl-color-primary-600);
+    }
+    
+    &#range2 {
+      --track-color-active: transparent;
+      --track-color-inactive: var(--track-color);
+      pointer-events: none;
+    }
+  }
+}

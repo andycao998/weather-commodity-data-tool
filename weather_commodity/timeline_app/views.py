@@ -8,14 +8,15 @@ from urllib.parse import urlparse, parse_qs
 from django.shortcuts import render
 from historical_search_app.models import CommodityPrice
 from datetime import date
-
+import pandas as pd
 
 @login_required
 def timeline(request):
-
     # Get filters from URL
-    selected_commodity = request.GET.get("commodity")
-    selected_year = request.GET.get("year")
+    selected_commodity = request.GET.get('commodity', 'corn')
+    # selected_year = request.GET.get("year")
+    start_year = request.GET.get('year_min', '2000')
+    end_year = request.GET.get('year_max', '2025')
 
     commodity_data = None
 
@@ -24,38 +25,27 @@ def timeline(request):
         "name", flat=True
     ).distinct()
 
-    # Default year
-    if not selected_year:
-        selected_year = "2013"
-
     # Get data if commodity selected
-    if selected_commodity:
-
-        commodity_data = CommodityPrice.objects.filter(
+    commodity_data = CommodityPrice.objects.filter(
         name=selected_commodity,
-        date__range=[date(int(selected_year), 1, 1), date(int(selected_year), 12, 31)]
-    ).order_by("date")
+        date__range=[date(int(start_year), 1, 1), date(int(end_year), 12, 31)]
+    ).values('date', 'close')
 
-    
-    # Frontend fetch data dynamically
-    #data = CommodityPrice.objects.filter(
-     #   search_commodity=selected_commodity,
-      #  search_year=selected_year
-    #).order_by("date").values("date", "price")
-
-    #return JsonResponse(list(data), safe=False)
-
-    #delete_search
-    #def delete_search(request, id):
-     #   search = get_object_or_404(SavedSearches, id=id)
-      #  search.delete()
-       # return redirect('dashboard_app')
+    commodity_df = pd.DataFrame.from_records(commodity_data)
+    commodity_df['date'] = pd.to_datetime(commodity_df['date'])
+    commodity_df = commodity_df.set_index('date')
+    commodity_df = commodity_df.resample('W').agg({
+        'close': 'last',
+    })
+    commodity_df = commodity_df.round(2)
+    commodity_df = commodity_df.bfill()
 
     context = {
-        "commodities": commodities,
-        "selected_commodity": selected_commodity,
-        "selected_year": selected_year,
-        "commodity_data": commodity_data,
+        'commodities': commodities,
+        'selected_commodity': selected_commodity,
+        'labels': json.dumps(commodity_df.index.strftime('%Y-%m-%d').tolist()),
+        'close': commodity_df['close'].tolist(),
+        'selected_years': json.dumps(f'{start_year}-{end_year}'),
     }
 
     return render(request, "timeline.html", context)
