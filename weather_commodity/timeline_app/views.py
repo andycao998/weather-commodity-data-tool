@@ -27,7 +27,7 @@ def timeline(request):
 
     # Get data if commodity selected
     commodity_data = CommodityPrice.objects.filter(
-        name=selected_commodity,
+        name=selected_commodity.title(),
         date__range=[date(int(start_year), 1, 1), date(int(end_year), 12, 31)]
     ).values('date', 'close')
 
