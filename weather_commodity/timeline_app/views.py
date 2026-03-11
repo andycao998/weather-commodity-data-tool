@@ -43,6 +43,7 @@ def timeline(request):
     context = {
         'commodities': commodities,
         'selected_commodity': selected_commodity,
+        'title': json.dumps(f'{selected_commodity.title()} Closing Price'),
         'labels': json.dumps(commodity_df.index.strftime('%Y-%m-%d').tolist()),
         'close': commodity_df['close'].tolist(),
         'selected_years': json.dumps(f'{start_year}-{end_year}'),
