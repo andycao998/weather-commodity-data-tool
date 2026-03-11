@@ -24,12 +24,12 @@ Data
         <select id="variable-selection" name="variable-input" onchange="updateVariable(this)" style="padding: 10px;">
             <option value="prcp">Precipitation</option>
             <option value="h_stress">Heat Stress</option>
-            <option value="gdd">Growing Degree Days</option>
+            <!-- <option value="gdd">Growing Degree Days</option> -->
         </select>
     </div>
 
     <div style="width:100%; height:400px; margin-bottom: 40px;">
-        <canvas id="prcp-correlation-chart"></canvas>
+        <canvas id="variable-chart"></canvas>
     </div>
 
     <div style="display:flex; justify-content:center;">
@@ -43,7 +43,11 @@ Data
     </div>
 
     <div style="width:100%; height:400px; margin-bottom: 40px;">
-        <canvas id="prcp-correlation-chart2"></canvas>
+        <canvas id="correlation-chart"></canvas>
+    </div>
+
+    <div style="width:100%; height:400px; margin-bottom: 40px;">
+        <canvas id="output-chart"></canvas>
     </div>
 
     <div style="display:flex; justify-content:center;">
@@ -68,6 +72,7 @@ Data
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom/dist/chartjs-plugin-zoom.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@2.1.1/dist/chartjs-plugin-annotation.min.js"></script>
 <script>
+    Chart.defaults.color = "#000000";
     const ctx = document.getElementById("central-year-chart").getContext("2d");
 
     new Chart(ctx, {
@@ -544,7 +549,7 @@ Data
         }
     });
 
-    const ctx3 = document.getElementById("prcp-correlation-chart").getContext("2d");
+    const ctx3 = document.getElementById("variable-chart").getContext("2d");
 
     new Chart(ctx3, {
         type: "bar",
@@ -718,10 +723,10 @@ Data
         }
     });
 
-    const ctx4 = document.getElementById("prcp-correlation-chart2").getContext("2d");
+    const ctx4 = document.getElementById("correlation-chart").getContext("2d");
 
-    const scatterData = {{ var_corr }}.map((prcp, i) => ({
-        x: prcp,
+    const scatterData = {{ var_corr }}.map((variable, i) => ({
+        x: variable,
         y: {{ var_corr_close }}[i]
     }));
 
@@ -812,7 +817,264 @@ Data
             }
         }
     });
-    
+
+    const ctx5 = document.getElementById("output-chart").getContext("2d");
+
+    const scatterData2 = {{ output_var }}.map((variable, i) => ({
+        x: variable,
+        y: {{ output_close }}[i]
+    }));
+
+    const lineData2 = {{ output_x_seg }}.map((variable, i) => ({
+        x: variable,
+        y: {{ output_y_seg }}[i]
+    }));
+
+    new Chart(ctx5, {
+        type: "scatter",
+        data: {
+            datasets: [
+                {
+                    label: {{ var_corr_label|safe }},
+                    data: scatterData2,
+                    borderColor: {{ var_corr_border_color|safe }},
+                    backgroundColor: {{ var_corr_background_color|safe }},
+                    order: 1,
+                },
+                {
+                    label: "Regression Line",
+                    data: lineData2,
+                    type: "line",
+                    showLine: true,
+                    borderColor: "rgba(0, 0, 0, 0.4)",
+                    backgroundColor: "rgba(0, 0, 0, 0.25)",
+                    order: 0,
+                }
+            ]
+        },
+        options: {
+            plugins: {
+                title: {
+                    display: true,
+                    text: {{ output_title|safe }},
+                    font: {
+                        size: 18,
+                    },
+                },
+                annotation: {
+                    annotations: {
+                        lowBound: {
+                            type: "box",
+                            xMin: {{ output_low_bound }}[0],
+                            xMax: {{ output_low_bound }}[1],
+                            backgroundColor: 'rgba(255, 0, 0, 0.1)',
+                            label: {
+                                display: true,
+                                content: "Low " + {{ output_var_name|safe }},
+                                position: "start",
+                                textAlign: "center",
+                            },
+                        },
+                        lowLabel: {
+                            type: "box",
+                            display: true,
+                            xMin: {{ output_low_bound }}[0],
+                            xMax: {{ output_low_bound }}[1],
+                            yMin: {{ output_top_10_threshold }},
+                            backgroundColor: 'rgba(0, 0, 0, 0)',
+                            borderWidth: 0,
+                            label: {
+                                display: false,
+                                position: "end",
+                                content: ["Top10% Points: {{ output_top_10_low_obs }}%", "Top10% Total: {{ output_top_10_low_pct }}%"]
+                            },
+                            enter({element}, event) {
+                                element.label.options.display = true;
+                                return true;
+                            },
+                            leave({element}, event) {
+                                element.label.options.display = false;
+                                return true;
+                            }
+                        },
+                        normalBound: {
+                            type: "box",
+                            xMin: {{ output_normal_bound }}[0],
+                            xMax: {{ output_normal_bound }}[1],
+                            backgroundColor: 'rgba(41, 195, 0, 0.1)',
+                            label: {
+                                display: true,
+                                content: "Normal " + {{ output_var_name|safe }},
+                                position: "start",
+                                textAlign: "center",
+                                yAdjust: 15,
+                            },
+                        },
+                        highBound: {
+                            type: "box",
+                            xMin: {{ output_high_bound }}[0],
+                            xMax: {{ output_high_bound }}[1],
+                            backgroundColor: 'rgba(157, 0, 255, 0.1)',
+                            label: {
+                                display: true,
+                                content: "High " + {{ output_var_name|safe }},
+                                position: "start",
+                                textAlign: "center",
+                            },
+                        },
+                        lowMean: {
+                            type: "line",
+                            xMin: {{ output_low_bound }}[0],
+                            xMax: {{ output_low_bound }}[1],
+                            yMin: {{ output_low_mean }},
+                            yMax: {{ output_low_mean }},
+                            borderDash: [10, 20],
+                            borderColor: "rgba(118, 31, 23, 1)",
+                            label: {
+                                display: false,
+                                backgroundColor: 'rgba(255, 0, 0, 1)',
+                                borderWidth: 0,
+                                yAdjust: -10,
+                                color: '#000',
+                                content: "Mean: {{ output_low_mean }}",
+                            },
+                            enter({element}, event) {
+                                element.label.options.display = true;
+                                return true;
+                            },
+                            leave({element}, event) {
+                                element.label.options.display = false;
+                                return true;
+                            }
+                        },
+                        normalMean: {
+                            type: "line",
+                            xMin: {{ output_normal_bound }}[0],
+                            xMax: {{ output_normal_bound }}[1],
+                            yMin: {{ output_normal_mean }},
+                            yMax: {{ output_normal_mean }},
+                            borderDash: [10, 20],
+                            borderColor: "rgba(1, 50, 32, 1)",
+                            label: {
+                                display: false,
+                                backgroundColor: 'rgba(0,255,0,1)',
+                                borderWidth: 0,
+                                yAdjust: -10,
+                                color: '#000',
+                                content: "Mean: {{ output_normal_mean }}",
+                            },
+                            enter({element}, event) {
+                                element.label.options.display = true;
+                                return true;
+                            },
+                            leave({element}, event) {
+                                element.label.options.display = false;
+                                return true;
+                            }
+                        },
+                        highMean: {
+                            type: "line",
+                            xMin: {{ output_high_bound }}[0],
+                            xMax: {{ output_high_bound }}[1],
+                            yMin: {{ output_high_mean }},
+                            yMax: {{ output_high_mean }},
+                            borderDash: [10, 20],
+                            borderColor: "rgba(170, 0, 255, 1)",
+                            label: {
+                                display: false,
+                                backgroundColor: 'rgba(170, 0, 255, 1)',
+                                borderWidth: 0,
+                                yAdjust: -10,
+                                color: '#000',
+                                content: "Mean: {{ output_high_mean }}",
+                            },
+                            enter({element}, event) {
+                                element.label.options.display = true;
+                                return true;
+                            },
+                            leave({element}, event) {
+                                element.label.options.display = false;
+                                return true;
+                            }
+                        },
+                        totalMean: {
+                            type: "line",
+                            yMin: {{ output_total_mean }},
+                            yMax: {{ output_total_mean }},
+                            borderDash: [2, 5],
+                            label: {
+                                display: true,
+                                backgroundColor: 'rgba(0,0,0,0)',
+                                borderWidth: 0,
+                                yAdjust: -10,
+                                color: '#000',
+                                content: "Mean: {{ output_total_mean }}",
+                            },
+                        },
+                        top10Threshold: {
+                            type: "line",
+                            yMin: {{ output_top_10_threshold }},
+                            yMax: {{ output_top_10_threshold }},
+                            borderDash: [2, 5],
+                            label: {
+                                display: true,
+                                backgroundColor: 'rgba(0,0,0,0)',
+                                borderWidth: 0,
+                                yAdjust: -10,
+                                color: '#000',
+                                content: "Top 10%: {{ output_top_10_threshold }}",
+                            },
+                        }
+                    }
+                },
+                zoom: {
+                    pan: {
+                        enabled: true,
+                        mode: "x",
+                    },
+                    zoom: {
+                        wheel: {
+                            enabled: true,
+                        },
+                        pinch: {
+                            enabled: true,
+                        },
+                        mode: "x",
+                    },
+                    limits: {
+                        x: {
+                            min: "original",
+                            max: "original",
+                        },
+                    },
+                }
+            },
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: "index",
+                intersect: false,
+            },
+            scales: {
+                x: {
+                    type: "linear",
+                    title: {
+                        display: true,
+                        text: {{ var_corr_label_x|safe }},
+                        color: "#000000",
+                    },
+                },
+                y: {
+                    type: "linear",
+                    title: {
+                        display: true,
+                        text: {{ var_corr_label_y|safe }},
+                    },
+                }
+            }
+        }
+    });
+
     const ctxEnergy = document.getElementById("energy-time-chart").getContext("2d");
 
     new Chart(ctxEnergy, {

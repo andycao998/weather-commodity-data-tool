@@ -5,6 +5,8 @@ var tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
 }).addTo(map);
 
+var activeLayer;
+
 map.on('click', function(e) {
     const lat = e.latlng.lat;
     const long = e.latlng.lng;
@@ -44,18 +46,27 @@ document.getElementById("commodity-input").addEventListener("change", function()
 
 function selectCommodity(commodity) {
     if (commodity === "Corn") {
+        clearLayers();
         displayCornMap();
         map.setView([42,-92.5], 5)
-        displayCornMarkers();
     } else if (commodity == 'Wheat') {
+        clearLayers();
         displayWheatMap();
         map.setView([38, -99], 5)
     } else if (commodity == 'Oats') {
+        clearLayers();
         displayOatsMap();
         map.setView([45, -96], 5)
     } else if (commodity == 'Cotton') {
+        clearLayers();
         displayCottonMap();
         map.setView([30, -92], 5)
+    }
+}
+
+function clearLayers() {
+    if (activeLayer != null) {
+        map.removeLayer(activeLayer);
     }
 }
 
@@ -102,7 +113,7 @@ function cottonStyle() {
 async function displayCornMap() {
     const response = await fetch("/static/media/corn_map.geojson");
     const data = await response.json();
-    L.geoJson(data, {
+    activeLayer = L.geoJson(data, {
         style: style
     }).addTo(map);
 }
@@ -110,7 +121,7 @@ async function displayCornMap() {
 async function displayWheatMap() {
     const response = await fetch("/static/media/wheat_map.geojson");
     const data = await response.json();
-    L.geoJson(data, {
+    activeLayer = L.geoJson(data, {
         style: wheatStyle
     }).addTo(map);
 }
@@ -118,7 +129,7 @@ async function displayWheatMap() {
 async function displayOatsMap() {
     const response = await fetch("/static/media/oat_map.geojson");
     const data = await response.json();
-    L.geoJson(data, {
+    activeLayer = L.geoJson(data, {
         style: oatsStyle
     }).addTo(map);
 }
@@ -126,7 +137,7 @@ async function displayOatsMap() {
 async function displayCottonMap() {
     const response = await fetch("/static/media/cotton_map.geojson");
     const data = await response.json();
-    L.geoJson(data, {
+    activeLayer = L.geoJson(data, {
         style: cottonStyle
     }).addTo(map);
 }
