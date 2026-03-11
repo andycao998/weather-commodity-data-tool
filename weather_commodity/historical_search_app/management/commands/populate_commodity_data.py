@@ -8,7 +8,7 @@ class Command(BaseCommand):
     help = "Populate historical daily commodity data"
 
     # Pass in format: populate_commodity_data {START_YEAR} {END_YEAR} "{SYMBOL}"
-    # e.g. d
+    # e.g. docker compose exec weather_commodity python manage.py populate_commodity_data 2000 2025 "ZC=F"
     def add_arguments(self, parser):
         parser.add_argument('start', type=int)
         parser.add_argument('end', type=int)
