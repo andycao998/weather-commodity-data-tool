@@ -1,0 +1,168 @@
+/* PAGE LAYOUT */
+
+.timeline-container{
+padding:40px 60px;
+}
+
+.timeline-layout{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-top:60px;
+gap:60px;
+}
+
+/* FILTER BAR */
+
+.filter-bar{
+display:flex;
+align-items:center;
+gap:15px;
+}
+
+.filter-bar select{
+padding:10px 14px;
+border-radius:6px;
+border:1px solid #ccc;
+font-size:14px;
+}
+
+/* LEFT SIDE TIMELINE */
+
+.timeline-left{
+width:50%;
+text-align:center;
+}
+
+.selected-year{
+font-size:22px;
+font-weight:600;
+margin-bottom:10px;
+}
+
+/* SLIDER */
+
+.slider-container{
+display:flex;
+align-items:center;
+gap:20px;
+}
+
+.timeline-slider{
+width:100%;
+appearance:none;
+height:6px;
+background:#1e88c7;
+border-radius:10px;
+outline:none;
+}
+
+/* BIG CIRCLE SLIDER KNOB */
+
+.timeline-slider::-webkit-slider-thumb{
+appearance:none;
+width:38px;
+height:38px;
+border-radius:50%;
+background:white;
+border:8px solid #1e88c7;
+cursor:pointer;
+}
+
+.timeline-slider::-moz-range-thumb{
+width:38px;
+height:38px;
+border-radius:50%;
+background:white;
+border:8px solid #1e88c7;
+cursor:pointer;
+}
+
+/* DESCRIPTION */
+
+.timeline-description{
+margin-top:20px;
+font-size:15px;
+color:#444;
+}
+
+/* RIGHT SIDE INFO PANEL */
+
+.timeline-info{
+width:40%;
+background:#87a9c4;
+padding:60px;
+border-radius:4px;
+text-align:center;
+color:#4a4a4a;
+min-height:280px;
+}
+
+/* EMPTY STATE */
+
+.empty-state{
+text-align:center;
+color:#555;
+}
+
+.empty-state h3{
+font-weight:500;
+}
+
+/* DATA SOURCE */
+
+.data-source{
+margin-top:20px;
+font-size:14px;
+color:#666;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 900px){
+
+.timeline-layout{
+flex-direction:column;
+}
+
+.timeline-left{
+width:100%;
+}
+
+.timeline-info{
+width:100%;
+}
+
+}
+
+@import 'https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.20.1/cdn/themes/light.css';
+
+#content {
+  display: flex;
+  flex-direction: row;
+  gap: 1rem;
+  width: clamp(100px, 100%, 500px);
+  margin-top: 50px;
+}
+
+#rangeWrapper {
+  flex: 1;
+  position: relative;
+  
+  sl-range {
+    position: absolute;
+    width: 100%;
+    --track-color: var(--sl-color-neutral-200);
+    
+    &#range1 {
+      --track-color-active: var(--track-color);
+      --track-color-inactive: var(--sl-color-primary-600);
+    }
+    
+    &#range2 {
+      --track-color-active: transparent;
+      --track-color-inactive: var(--track-color);
+      pointer-events: none;
+    }
+  }
+}

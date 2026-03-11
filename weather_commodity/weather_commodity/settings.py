@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'public_pages_app',
     'users_app',
     'dashboard_app',
+    'timeline_app',
 ]
 
 MIDDLEWARE = [
