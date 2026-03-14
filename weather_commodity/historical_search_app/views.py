@@ -90,6 +90,13 @@ def fetch_data(request):
         cmd_ticker, energy_ticker, start, end
     )
 
+    central_df = central_df.fillna(0)
+    control_df = control_df.fillna(0)
+    shown_df = shown_df.fillna(0)
+    corr_df = corr_df.fillna(0)
+    output_df = output_df.fillna(0)
+    energy_df = energy_df.fillna(0)
+
     # Organize and pass data to frontend charts
     context = {
         'title': json.dumps(f'{name.title()} and Weather Trends ({start.year}-{end.year})'),
@@ -226,6 +233,7 @@ def join_weather_commodity_data(weather_df, commodity):
 
     # Backfill NaN prices
     combined_df = combined_df.bfill()
+    combined_df = combined_df.ffill()
 
     # Ensure index is of type datetime
     combined_df.index = pd.to_datetime(combined_df.index)
@@ -240,7 +248,8 @@ def join_weather_commodity_data(weather_df, commodity):
     })
     weekly_df = weekly_df.round(2)
     weekly_df = weekly_df.bfill()
-
+    weekly_df = weekly_df.ffill()
+    
     return weekly_df, combined_df
 
 def get_selected_variable_data(central_df, daily_df, name, year, location, variable='prcp', stage='pollination'):
