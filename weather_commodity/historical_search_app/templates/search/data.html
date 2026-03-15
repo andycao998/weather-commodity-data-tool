@@ -75,1144 +75,1212 @@ Data
     Chart.defaults.color = "#000000";
     const ctx = document.getElementById("central-year-chart").getContext("2d");
 
-    new Chart(ctx, {
-        type: "bar",
-        data: {
-            labels: {{ labels|safe }},
-            datasets: [
-                {
-                    type: "bar",
-                    label: "Precipitation (mm)",
-                    data: {{ prcp }},
-                    borderWidth: 2,
-                    yAxisID: "yWeather",
-                },
-                {
-                    type: "line",
-                    label: "Average Temperature (C)",
-                    data: {{ temp }},
-                    borderWidth: 2,
-                    yAxisID: "yWeather",
-                },
-                {
-                    type: "line",
-                    label: "Closing Price",
-                    data: {{ close }},
-                    borderWidth: 2,
-                    yAxisID: "yPrice",
-                }
-            ]
-        },
-        options: {
-            plugins: {
-                title: {
-                    display: true,
-                    text: {{ title|safe }},
-                    font: {
-                        size: 18,
+    try {
+        new Chart(ctx, {
+            type: "bar",
+            data: {
+                labels: {{ labels|safe }},
+                datasets: [
+                    {
+                        type: "bar",
+                        label: "Precipitation (mm)",
+                        data: {{ prcp }},
+                        borderWidth: 2,
+                        yAxisID: "yWeather",
+                    },
+                    {
+                        type: "line",
+                        label: "Average Temperature (C)",
+                        data: {{ temp }},
+                        borderWidth: 2,
+                        yAxisID: "yWeather",
+                    },
+                    {
+                        type: "line",
+                        label: "Closing Price",
+                        data: {{ close }},
+                        borderWidth: 2,
+                        yAxisID: "yPrice",
                     }
-                },
-                zoom: {
-                    pan: {
-                        enabled: true,
-                        mode: "x",
+                ]
+            },
+            options: {
+                plugins: {
+                    title: {
+                        display: true,
+                        text: {{ title|safe }},
+                        font: {
+                            size: 18,
+                        }
                     },
                     zoom: {
-                        wheel: {
+                        pan: {
                             enabled: true,
+                            mode: "x",
                         },
-                        pinch: {
-                            enabled: true,
-                        },
-                        mode: "x",
-                    },
-                    limits: {
-                        x: {
-                            min: "original",
-                            max: "original",
-                        },
-                    },
-                },
-                annotation: {
-                    annotations: {
-                        planting1: {
-                            type: "box",
-                            xMin: {{ planting_periods|safe }}[0],
-                            xMax: {{ planting_periods|safe }}[1],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(100, 100, 100, 0.15)',
-                            label: {
-                                display: true,
-                                content: "Planting",
-                                yAdjust: -15,
-                                color: 'rgba(0, 0, 0, 0.5)',
+                        zoom: {
+                            wheel: {
+                                enabled: true,
                             },
-                            borderWidth: 0,
-                        },
-                        planting2: {
-                            type: "box",
-                            xMin: {{ planting_periods|safe }}[2],
-                            xMax: {{ planting_periods|safe }}[3],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(100, 100, 100, 0.15)',
-                            label: {
-                                display: true,
-                                content: "Planting",
-                                yAdjust: -15,
-                                color: 'rgba(0, 0, 0, 0.5)',
+                            pinch: {
+                                enabled: true,
                             },
-                            borderWidth: 0,
+                            mode: "x",
                         },
-                        planting3: {
-                            type: "box",
-                            xMin: {{ planting_periods|safe }}[4],
-                            xMax: {{ planting_periods|safe }}[5],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(100, 100, 100, 0.15)',
-                            label: {
-                                display: true,
-                                content: "Planting",
-                                yAdjust: -15,
-                                color: 'rgba(0, 0, 0, 0.5)',
+                        limits: {
+                            x: {
+                                min: "original",
+                                max: "original",
                             },
-                            borderWidth: 0,
-                        },
-                        growth1: {
-                            type: "box",
-                            xMin: {{ growth_periods|safe }}[0],
-                            xMax: {{ growth_periods|safe }}[1],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(255, 255, 0, 0.15)',
-                            label: {
-                                display: true,
-                                content: "Growth",
-                                yAdjust: 15,
-                                color: 'rgba(0, 0, 0, 0.5)',
-                            },
-                            borderWidth: 0,
-                        },
-                        growth2: {
-                            type: "box",
-                            xMin: {{ growth_periods|safe }}[2],
-                            xMax: {{ growth_periods|safe }}[3],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(255, 255, 0, 0.15)',
-                            label: {
-                                display: true,
-                                content: "Growth",
-                                yAdjust: 15,
-                                color: 'rgba(0, 0, 0, 0.5)',
-                            },
-                            borderWidth: 0,
-                        },
-                        growth3: {
-                            type: "box",
-                            xMin: {{ growth_periods|safe }}[4],
-                            xMax: {{ growth_periods|safe }}[5],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(255, 255, 0, 0.15)',
-                            label: {
-                                display: true,
-                                content: "Growth",
-                                yAdjust: 15,
-                                color: 'rgba(0, 0, 0, 0.5)',
-                            },
-                            borderWidth: 0,
-                        },
-                        pollination1: {
-                            type: "box",
-                            xMin: {{ pollination_periods|safe }}[0],
-                            xMax: {{ pollination_periods|safe }}[1],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(247, 141, 167, 0.3)',
-                            label: {
-                                display: true,
-                                content: "Pollination",
-                                yAdjust: -15,
-                                color: 'rgba(0, 0, 0, 0.5)',
-                            },
-                            borderWidth: 0,
-                        },
-                        pollination2: {
-                            type: "box",
-                            xMin: {{ pollination_periods|safe }}[2],
-                            xMax: {{ pollination_periods|safe }}[3],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(247, 141, 167, 0.3)',
-                            label: {
-                                display: true,
-                                content: "Pollination",
-                                yAdjust: -15,
-                                color: 'rgba(0, 0, 0, 0.5)',
-                            },
-                            borderWidth: 0,
-                        },
-                        pollination3: {
-                            type: "box",
-                            xMin: {{ pollination_periods|safe }}[4],
-                            xMax: {{ pollination_periods|safe }}[5],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(247, 141, 167, 0.3)',
-                            label: {
-                                display: true,
-                                content: "Pollination",
-                                yAdjust: -15,
-                                color: 'rgba(0, 0, 0, 0.5)',
-                            },
-                            borderWidth: 0,
-                        },
-                        fill1: {
-                            type: "box",
-                            xMin: {{ fill_periods|safe }}[0],
-                            xMax: {{ fill_periods|safe }}[1],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(165, 42, 42, 0.15)',
-                            label: {
-                                display: true,
-                                content: "Grain Fill",
-                                yAdjust: 15,
-                                color: 'rgba(0, 0, 0, 0.5)',
-                            },
-                            borderWidth: 0,
-                        },
-                        fill2: {
-                            type: "box",
-                            xMin: {{ fill_periods|safe }}[2],
-                            xMax: {{ fill_periods|safe }}[3],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(165, 42, 42, 0.15)',
-                            label: {
-                                display: true,
-                                content: "Grain Fill",
-                                yAdjust: 15,
-                                color: 'rgba(0, 0, 0, 0.5)',
-                            },
-                            borderWidth: 0,
-                        },
-                        fill3: {
-                            type: "box",
-                            xMin: {{ fill_periods|safe }}[4],
-                            xMax: {{ fill_periods|safe }}[5],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(165, 42, 42, 0.15)',
-                            label: {
-                                display: true,
-                                content: "Grain Fill",
-                                yAdjust: 15,
-                                color: 'rgba(0, 0, 0, 0.5)',
-                            },
-                            borderWidth: 0,
-                        },
-                        harvest1: {
-                            type: "box",
-                            xMin: {{ harvest_periods|safe }}[0],
-                            xMax: {{ harvest_periods|safe }}[1],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(157, 0, 255, 0.1)',
-                            label: {
-                                display: true,
-                                content: "Harvest",
-                                yAdjust: -15,
-                                color: 'rgba(0, 0, 0, 0.5)',
-                            },
-                            borderWidth: 0,
-                        },
-                        harvest2: {
-                            type: "box",
-                            xMin: {{ harvest_periods|safe }}[2],
-                            xMax: {{ harvest_periods|safe }}[3],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(157, 0, 255, 0.1)',
-                            label: {
-                                display: true,
-                                content: "Harvest",
-                                yAdjust: -15,
-                                color: 'rgba(0, 0, 0, 0.5)',
-                            },
-                            borderWidth: 0,
-                        },
-                        harvest3: {
-                            type: "box",
-                            xMin: {{ harvest_periods|safe }}[4],
-                            xMax: {{ harvest_periods|safe }}[5],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(157, 0, 255, 0.1)',
-                            label: {
-                                display: true,
-                                content: "Harvest",
-                                yAdjust: -15,
-                                color: 'rgba(0, 0, 0, 0.5)',
-                            },
-                            borderWidth: 0,
-                        },
-                    }
-                }
-            },
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: {
-                mode: "index",
-                intersect: false,
-            },
-            scales: {
-                x: {
-                    type: "time",
-                },
-                yWeather: {
-                    type: "linear",
-                    position: "right",
-                    title: {
-                        display: true,
-                        text: "Temperature (C) / Precipitation (mm)",
-                    }
-                },
-                yPrice: {
-                    type: "linear",
-                    position: "left",
-                    title: {
-                        display: true,
-                        text: "Closing Price",
-                    },
-                    grid: {
-                        drawOnChartArea: false
-                    }
-                }
-            }
-        }
-    });
-
-    const ctx2 = document.getElementById("control-year-chart").getContext("2d");
-
-    new Chart(ctx2, {
-        type: "bar",
-        data: {
-            labels: {{ labels_control|safe }},
-            datasets: [
-                {
-                    type: "bar",
-                    label: "Precipitation (mm)",
-                    data: {{ prcp_control }},
-                    borderWidth: 2,
-                    yAxisID: "yWeather",
-                },
-                {
-                    type: "line",
-                    label: "Average Temperature (C)",
-                    data: {{ temp_control }},
-                    borderWidth: 2,
-                    yAxisID: "yWeather",
-                },
-                {
-                    type: "line",
-                    label: "Closing Price",
-                    data: {{ close_control }},
-                    borderWidth: 2,
-                    yAxisID: "yPrice",
-                }
-            ]
-        },
-        options: {
-            plugins: {
-                title: {
-                    display: true,
-                    text: {{ title_control|safe }},
-                    font: {
-                        size: 18,
-                    }
-                },
-                zoom: {
-                    pan: {
-                        enabled: true,
-                        mode: "x",
-                    },
-                    zoom: {
-                        wheel: {
-                            enabled: true,
-                        },
-                        pinch: {
-                            enabled: true,
-                        },
-                        mode: "x",
-                    },
-                    limits: {
-                        x: {
-                            min: "original",
-                            max: "original",
                         },
                     },
-                },
-                annotation: {
-                    annotations: {
-                        planting: {
-                            type: "box",
-                            xMin: {{ planting_periods|safe }}[8],
-                            xMax: {{ planting_periods|safe }}[9],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(100, 100, 100, 0.15)',
-                            label: {
-                                display: true,
-                                content: "Planting",
-                                yAdjust: -15,
-                                color: 'rgba(0, 0, 0, 0.5)',
-                            },
-                            borderWidth: 0,
-                        },
-                        growth: {
-                            type: "box",
-                            xMin: {{ growth_periods|safe }}[8],
-                            xMax: {{ growth_periods|safe }}[9],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(255, 255, 0, 0.15)',
-                            label: {
-                                display: true,
-                                content: "Growth",
-                                yAdjust: 15,
-                                color: 'rgba(0, 0, 0, 0.5)',
-                            },
-                            borderWidth: 0,
-                        },
-                        pollination: {
-                            type: "box",
-                            xMin: {{ pollination_periods|safe }}[8],
-                            xMax: {{ pollination_periods|safe }}[9],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(247, 141, 167, 0.3)',
-                            label: {
-                                display: true,
-                                content: "Pollination",
-                                yAdjust: -15,
-                                color: 'rgba(0, 0, 0, 0.5)',
-                            },
-                            borderWidth: 0,
-                        },
-                        fill: {
-                            type: "box",
-                            xMin: {{ fill_periods|safe }}[8],
-                            xMax: {{ fill_periods|safe }}[9],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(165, 42, 42, 0.15)',
-                            label: {
-                                display: true,
-                                content: "Grain Fill",
-                                yAdjust: 15,
-                                color: 'rgba(0, 0, 0, 0.5)',
-                            },
-                            borderWidth: 0,
-                        },
-                        harvest: {
-                            type: "box",
-                            xMin: {{ harvest_periods|safe }}[8],
-                            xMax: {{ harvest_periods|safe }}[9],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(157, 0, 255, 0.1)',
-                            label: {
-                                display: true,
-                                content: "Harvest",
-                                yAdjust: -15,
-                                color: 'rgba(0, 0, 0, 0.5)',
-                            },
-                            borderWidth: 0,
-                        },
-                    }
-                }
-            },
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: {
-                mode: "index",
-                intersect: false,
-            },
-            scales: {
-                x: {
-                    type: "time",
-                },
-                yWeather: {
-                    type: "linear",
-                    position: "right",
-                    title: {
-                        display: true,
-                        text: "Temperature (C) / Precipitation (mm)",
-                    }
-                },
-                yPrice: {
-                    type: "linear",
-                    position: "left",
-                    title: {
-                        display: true,
-                        text: "Closing Price",
-                    },
-                    grid: {
-                        drawOnChartArea: false
-                    }
-                }
-            }
-        }
-    });
-
-    const ctx3 = document.getElementById("variable-chart").getContext("2d");
-
-    new Chart(ctx3, {
-        type: "bar",
-        data: {
-            labels: {{ labels_var|safe }},
-            datasets: [
-                {
-                    type: {{ var_data_type|safe }},
-                    label: {{ var_data_label_1|safe}},
-                    data: {{ var_data_1 }},
-                    borderWidth: 2,
-                    yAxisID: "yWeather",
-                    borderColor: {{ var_data_border_color_1|safe }},
-                    backgroundColor: {{ var_data_background_color_1|safe }},
-                },
-                {
-                    type: "line",
-                    label: {{ var_data_label_2|safe}},
-                    data: {{ var_data_2 }},
-                    borderWidth: 2,
-                    yAxisID: "yWeather",
-                    borderColor: {{ var_data_border_color_2|safe }},
-                    backgroundColor: {{ var_data_background_color_2|safe }},
-                },
-                {
-                    type: "line",
-                    label: "Closing Price",
-                    data: {{ close_var }},
-                    borderWidth: 2,
-                    yAxisID: "yPrice",
-                    borderColor: "rgba(255, 153, 0, 0.8)",
-                    backgroundColor: "rgba(255, 153, 0, 0.25)",
-                }
-            ]
-        },
-        options: {
-            plugins: {
-                title: {
-                    display: true,
-                    text: {{ title_var|safe }},
-                    font: {
-                        size: 18,
-                    }
-                },
-                zoom: {
-                    pan: {
-                        enabled: true,
-                        mode: "x",
-                    },
-                    zoom: {
-                        wheel: {
-                            enabled: true,
-                        },
-                        pinch: {
-                            enabled: true,
-                        },
-                        mode: "x",
-                    },
-                    limits: {
-                        x: {
-                            min: "original",
-                            max: "original",
-                        },
-                    },
-                },
-                annotation: {
-                    annotations: {
-                        planting: {
-                            type: "box",
-                            xMin: {{ planting_periods|safe }}[6],
-                            xMax: {{ planting_periods|safe }}[7],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(100, 100, 100, 0.15)',
-                            label: {
-                                display: true,
-                                content: "Planting",
-                                yAdjust: -15,
-                                color: 'rgba(0, 0, 0, 0.5)',
-                            },
-                            borderWidth: 0,
-                        },
-                        growth: {
-                            type: "box",
-                            xMin: {{ growth_periods|safe }}[6],
-                            xMax: {{ growth_periods|safe }}[7],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(255, 255, 0, 0.15)',
-                            label: {
-                                display: true,
-                                content: "Growth",
-                                yAdjust: 15,
-                                color: 'rgba(0, 0, 0, 0.5)',
-                            },
-                            borderWidth: 0,
-                        },
-                        pollination: {
-                            type: "box",
-                            xMin: {{ pollination_periods|safe }}[6],
-                            xMax: {{ pollination_periods|safe }}[7],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(247, 141, 167, 0.3)',
-                            label: {
-                                display: true,
-                                content: "Pollination",
-                                yAdjust: -15,
-                                color: 'rgba(0, 0, 0, 0.5)',
-                            },
-                            borderWidth: 0,
-                        },
-                        fill: {
-                            type: "box",
-                            xMin: {{ fill_periods|safe }}[6],
-                            xMax: {{ fill_periods|safe }}[7],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(165, 42, 42, 0.15)',
-                            label: {
-                                display: true,
-                                content: "Grain Fill",
-                                yAdjust: 15,
-                                color: 'rgba(0, 0, 0, 0.5)',
-                            },
-                            borderWidth: 0,
-                        },
-                        harvest: {
-                            type: "box",
-                            xMin: {{ harvest_periods|safe }}[6],
-                            xMax: {{ harvest_periods|safe }}[7],
-                            yScaleID: "y",
-                            backgroundColor: 'rgba(157, 0, 255, 0.1)',
-                            label: {
-                                display: true,
-                                content: "Harvest",
-                                yAdjust: -15,
-                                color: 'rgba(0, 0, 0, 0.5)',
-                            },
-                            borderWidth: 0,
-                        },
-                    }
-                }
-            },
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: {
-                mode: "index",
-                intersect: false,
-            },
-            scales: {
-                x: {
-                    type: "time",
-                },
-                yWeather: {
-                    type: "linear",
-                    position: "right",
-                    title: {
-                        display: true,
-                        text: {{ var_data_label_scale|safe }},
-                    }
-                },
-                yPrice: {
-                    type: "linear",
-                    position: "left",
-                    title: {
-                        display: true,
-                        text: "Closing Price",
-                    },
-                    grid: {
-                        drawOnChartArea: false
-                    }
-                }
-            }
-        }
-    });
-
-    const ctx4 = document.getElementById("correlation-chart").getContext("2d");
-
-    const scatterData = {{ var_corr }}.map((variable, i) => ({
-        x: variable,
-        y: {{ var_corr_close }}[i]
-    }));
-
-    const lineData = [
-        {x: {{x}}[0], y: {{y}}[0]},
-        {x: {{x}}[1], y: {{y}}[1]},
-    ]
-
-    new Chart(ctx4, {
-        type: "scatter",
-        data: {
-            datasets: [
-                {
-                    label: {{ var_corr_label|safe }},
-                    data: scatterData,
-                    borderColor: {{ var_corr_border_color|safe }},
-                    backgroundColor: {{ var_corr_background_color|safe }},
-                },
-                {
-                    label: "Regression Line",
-                    data: lineData,
-                    type: "line",
-                    showLine: true,
-                    borderColor: "rgba(0, 0, 0, 0.4)",
-                    backgroundColor: "rgba(0, 0, 0, 0.25)",
-                }
-            ]
-        },
-        options: {
-            plugins: {
-                title: {
-                    display: true,
-                    text: {{ title_corr|safe }},
-                    font: {
-                        size: 18,
-                    }
-                },
-                subtitle: {
-                    display: true,
-                    text: "R: {{ rs.0 }}, R²: {{ rs.1 }}",
-                    font: {
-                        size: 14,
-                    }
-                },
-                zoom: {
-                    pan: {
-                        enabled: true,
-                        mode: "x",
-                    },
-                    zoom: {
-                        wheel: {
-                            enabled: true,
-                        },
-                        pinch: {
-                            enabled: true,
-                        },
-                        mode: "x",
-                    },
-                    limits: {
-                        x: {
-                            min: "original",
-                            max: "original",
-                        },
-                    },
-                }
-            },
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: {
-                mode: "index",
-                intersect: false,
-            },
-            scales: {
-                x: {
-                    type: "linear",
-                    title: {
-                        display: true,
-                        text: {{ var_corr_label_x|safe }},
-                    }
-                },
-                y: {
-                    type: "linear",
-                    title: {
-                        display: true,
-                        text: {{ var_corr_label_y|safe }},
-                    }
-                }
-            }
-        }
-    });
-
-    const ctx5 = document.getElementById("output-chart").getContext("2d");
-
-    const scatterData2 = {{ output_var }}.map((variable, i) => ({
-        x: variable,
-        y: {{ output_close }}[i]
-    }));
-
-    const lineData2 = {{ output_x_seg }}.map((variable, i) => ({
-        x: variable,
-        y: {{ output_y_seg }}[i]
-    }));
-
-    new Chart(ctx5, {
-        type: "scatter",
-        data: {
-            datasets: [
-                {
-                    label: {{ var_corr_label|safe }},
-                    data: scatterData2,
-                    borderColor: {{ var_corr_border_color|safe }},
-                    backgroundColor: {{ var_corr_background_color|safe }},
-                    order: 1,
-                },
-                {
-                    label: "Regression Line",
-                    data: lineData2,
-                    type: "line",
-                    showLine: true,
-                    borderColor: "rgba(0, 0, 0, 0.4)",
-                    backgroundColor: "rgba(0, 0, 0, 0.25)",
-                    order: 0,
-                }
-            ]
-        },
-        options: {
-            plugins: {
-                title: {
-                    display: true,
-                    text: {{ output_title|safe }},
-                    font: {
-                        size: 18,
-                    },
-                },
-                subtitle: {
-                    display: true,
-                    text: {{ output_subtitle|safe }},
-                    font: {
-                        size: 14,
-                    }
-                },
-                annotation: {
-                    annotations: {
-                        lowBound: {
-                            type: "box",
-                            xMin: {{ output_low_bound }}[0],
-                            xMax: {{ output_low_bound }}[1],
-                            backgroundColor: 'rgba(255, 0, 0, 0.1)',
-                            label: {
-                                display: true,
-                                content: "Low " + {{ output_var_name|safe }},
-                                position: "start",
-                                textAlign: "center",
-                            },
-                        },
-                        lowLabel: {
-                            type: "box",
-                            display: true,
-                            xMin: {{ output_low_bound }}[0],
-                            xMax: {{ output_low_bound }}[1],
-                            yMin: {{ output_top_10_threshold }},
-                            backgroundColor: 'rgba(0, 0, 0, 0)',
-                            borderWidth: 0,
-                            label: {
-                                display: false,
-                                position: "end",
-                                content: ["Top10% Points: {{ output_top_10_low_obs }}%", "Top10% Total: {{ output_top_10_low_pct }}%"]
-                            },
-                            enter({element}, event) {
-                                element.label.options.display = true;
-                                return true;
-                            },
-                            leave({element}, event) {
-                                element.label.options.display = false;
-                                return true;
-                            }
-                        },
-                        normalBound: {
-                            type: "box",
-                            xMin: {{ output_normal_bound }}[0],
-                            xMax: {{ output_normal_bound }}[1],
-                            backgroundColor: 'rgba(41, 195, 0, 0.1)',
-                            label: {
-                                display: true,
-                                content: "Normal " + {{ output_var_name|safe }},
-                                position: "start",
-                                textAlign: "center",
-                                yAdjust: 15,
-                            },
-                        },
-                        highBound: {
-                            type: "box",
-                            xMin: {{ output_high_bound }}[0],
-                            xMax: {{ output_high_bound }}[1],
-                            backgroundColor: 'rgba(157, 0, 255, 0.1)',
-                            label: {
-                                display: true,
-                                content: "High " + {{ output_var_name|safe }},
-                                position: "start",
-                                textAlign: "center",
-                            },
-                        },
-                        lowMean: {
-                            type: "line",
-                            xMin: {{ output_low_bound }}[0],
-                            xMax: {{ output_low_bound }}[1],
-                            yMin: {{ output_low_mean }},
-                            yMax: {{ output_low_mean }},
-                            borderDash: [10, 20],
-                            borderColor: "rgba(118, 31, 23, 1)",
-                            label: {
-                                display: false,
-                                backgroundColor: 'rgba(255, 0, 0, 1)',
+                    annotation: {
+                        annotations: {
+                            planting1: {
+                                type: "box",
+                                xMin: {{ planting_periods|safe }}[0],
+                                xMax: {{ planting_periods|safe }}[1],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(100, 100, 100, 0.15)',
+                                label: {
+                                    display: true,
+                                    content: "Planting",
+                                    yAdjust: -15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
                                 borderWidth: 0,
-                                yAdjust: -10,
-                                color: '#000',
-                                content: "Mean: {{ output_low_mean }}%",
                             },
-                            enter({element}, event) {
-                                element.label.options.display = true;
-                                return true;
-                            },
-                            leave({element}, event) {
-                                element.label.options.display = false;
-                                return true;
-                            }
-                        },
-                        normalMean: {
-                            type: "line",
-                            xMin: {{ output_normal_bound }}[0],
-                            xMax: {{ output_normal_bound }}[1],
-                            yMin: {{ output_normal_mean }},
-                            yMax: {{ output_normal_mean }},
-                            borderDash: [10, 20],
-                            borderColor: "rgba(1, 50, 32, 1)",
-                            label: {
-                                display: false,
-                                backgroundColor: 'rgba(0,255,0,1)',
+                            planting2: {
+                                type: "box",
+                                xMin: {{ planting_periods|safe }}[2],
+                                xMax: {{ planting_periods|safe }}[3],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(100, 100, 100, 0.15)',
+                                label: {
+                                    display: true,
+                                    content: "Planting",
+                                    yAdjust: -15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
                                 borderWidth: 0,
-                                yAdjust: -10,
-                                color: '#000',
-                                content: "Mean: {{ output_normal_mean }}%",
                             },
-                            enter({element}, event) {
-                                element.label.options.display = true;
-                                return true;
-                            },
-                            leave({element}, event) {
-                                element.label.options.display = false;
-                                return true;
-                            }
-                        },
-                        highMean: {
-                            type: "line",
-                            xMin: {{ output_high_bound }}[0],
-                            xMax: {{ output_high_bound }}[1],
-                            yMin: {{ output_high_mean }},
-                            yMax: {{ output_high_mean }},
-                            borderDash: [10, 20],
-                            borderColor: "rgba(170, 0, 255, 1)",
-                            label: {
-                                display: false,
-                                backgroundColor: 'rgba(170, 0, 255, 1)',
+                            planting3: {
+                                type: "box",
+                                xMin: {{ planting_periods|safe }}[4],
+                                xMax: {{ planting_periods|safe }}[5],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(100, 100, 100, 0.15)',
+                                label: {
+                                    display: true,
+                                    content: "Planting",
+                                    yAdjust: -15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
                                 borderWidth: 0,
-                                yAdjust: -10,
-                                color: '#000',
-                                content: "Mean: {{ output_high_mean }}%",
                             },
-                            enter({element}, event) {
-                                element.label.options.display = true;
-                                return true;
-                            },
-                            leave({element}, event) {
-                                element.label.options.display = false;
-                                return true;
-                            }
-                        },
-                        totalMean: {
-                            type: "line",
-                            yMin: {{ output_total_mean }},
-                            yMax: {{ output_total_mean }},
-                            borderDash: [2, 5],
-                            label: {
-                                display: true,
-                                backgroundColor: 'rgba(0,0,0,0)',
+                            growth1: {
+                                type: "box",
+                                xMin: {{ growth_periods|safe }}[0],
+                                xMax: {{ growth_periods|safe }}[1],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(255, 255, 0, 0.15)',
+                                label: {
+                                    display: true,
+                                    content: "Growth",
+                                    yAdjust: 15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
                                 borderWidth: 0,
-                                yAdjust: -10,
-                                color: '#000',
-                                content: "Mean: {{ output_total_mean }}%",
                             },
-                        },
-                        top10Threshold: {
-                            type: "line",
-                            yMin: {{ output_top_10_threshold }},
-                            yMax: {{ output_top_10_threshold }},
-                            borderDash: [2, 5],
-                            label: {
-                                display: true,
-                                backgroundColor: 'rgba(0,0,0,0)',
+                            growth2: {
+                                type: "box",
+                                xMin: {{ growth_periods|safe }}[2],
+                                xMax: {{ growth_periods|safe }}[3],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(255, 255, 0, 0.15)',
+                                label: {
+                                    display: true,
+                                    content: "Growth",
+                                    yAdjust: 15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
                                 borderWidth: 0,
-                                yAdjust: -10,
-                                color: '#000',
-                                content: "90th Percentile / Top 10%: {{ output_top_10_threshold }}%",
+                            },
+                            growth3: {
+                                type: "box",
+                                xMin: {{ growth_periods|safe }}[4],
+                                xMax: {{ growth_periods|safe }}[5],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(255, 255, 0, 0.15)',
+                                label: {
+                                    display: true,
+                                    content: "Growth",
+                                    yAdjust: 15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
+                                borderWidth: 0,
+                            },
+                            pollination1: {
+                                type: "box",
+                                xMin: {{ pollination_periods|safe }}[0],
+                                xMax: {{ pollination_periods|safe }}[1],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(247, 141, 167, 0.3)',
+                                label: {
+                                    display: true,
+                                    content: "Pollination",
+                                    yAdjust: -15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
+                                borderWidth: 0,
+                            },
+                            pollination2: {
+                                type: "box",
+                                xMin: {{ pollination_periods|safe }}[2],
+                                xMax: {{ pollination_periods|safe }}[3],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(247, 141, 167, 0.3)',
+                                label: {
+                                    display: true,
+                                    content: "Pollination",
+                                    yAdjust: -15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
+                                borderWidth: 0,
+                            },
+                            pollination3: {
+                                type: "box",
+                                xMin: {{ pollination_periods|safe }}[4],
+                                xMax: {{ pollination_periods|safe }}[5],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(247, 141, 167, 0.3)',
+                                label: {
+                                    display: true,
+                                    content: "Pollination",
+                                    yAdjust: -15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
+                                borderWidth: 0,
+                            },
+                            fill1: {
+                                type: "box",
+                                xMin: {{ fill_periods|safe }}[0],
+                                xMax: {{ fill_periods|safe }}[1],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(165, 42, 42, 0.15)',
+                                label: {
+                                    display: true,
+                                    content: "Grain Fill",
+                                    yAdjust: 15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
+                                borderWidth: 0,
+                            },
+                            fill2: {
+                                type: "box",
+                                xMin: {{ fill_periods|safe }}[2],
+                                xMax: {{ fill_periods|safe }}[3],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(165, 42, 42, 0.15)',
+                                label: {
+                                    display: true,
+                                    content: "Grain Fill",
+                                    yAdjust: 15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
+                                borderWidth: 0,
+                            },
+                            fill3: {
+                                type: "box",
+                                xMin: {{ fill_periods|safe }}[4],
+                                xMax: {{ fill_periods|safe }}[5],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(165, 42, 42, 0.15)',
+                                label: {
+                                    display: true,
+                                    content: "Grain Fill",
+                                    yAdjust: 15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
+                                borderWidth: 0,
+                            },
+                            harvest1: {
+                                type: "box",
+                                xMin: {{ harvest_periods|safe }}[0],
+                                xMax: {{ harvest_periods|safe }}[1],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(157, 0, 255, 0.1)',
+                                label: {
+                                    display: true,
+                                    content: "Harvest",
+                                    yAdjust: -15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
+                                borderWidth: 0,
+                            },
+                            harvest2: {
+                                type: "box",
+                                xMin: {{ harvest_periods|safe }}[2],
+                                xMax: {{ harvest_periods|safe }}[3],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(157, 0, 255, 0.1)',
+                                label: {
+                                    display: true,
+                                    content: "Harvest",
+                                    yAdjust: -15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
+                                borderWidth: 0,
+                            },
+                            harvest3: {
+                                type: "box",
+                                xMin: {{ harvest_periods|safe }}[4],
+                                xMax: {{ harvest_periods|safe }}[5],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(157, 0, 255, 0.1)',
+                                label: {
+                                    display: true,
+                                    content: "Harvest",
+                                    yAdjust: -15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
+                                borderWidth: 0,
                             },
                         }
                     }
                 },
-                zoom: {
-                    pan: {
-                        enabled: true,
-                        mode: "x",
-                    },
-                    zoom: {
-                        wheel: {
-                            enabled: true,
-                        },
-                        pinch: {
-                            enabled: true,
-                        },
-                        mode: "x",
-                    },
-                    limits: {
-                        x: {
-                            min: "original",
-                            max: "original",
-                        },
-                    },
-                }
-            },
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: {
-                mode: "index",
-                intersect: false,
-            },
-            scales: {
-                x: {
-                    type: "linear",
-                    title: {
-                        display: true,
-                        text: {{ var_corr_label_x|safe }},
-                        color: "#000000",
-                    },
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: "index",
+                    intersect: false,
                 },
-                y: {
-                    type: "linear",
-                    title: {
-                        display: true,
-                        text: "Forward Return to Post-Harvest Average (%)",
+                scales: {
+                    x: {
+                        type: "time",
                     },
+                    yWeather: {
+                        type: "linear",
+                        position: "right",
+                        title: {
+                            display: true,
+                            text: "Temperature (C) / Precipitation (mm)",
+                        }
+                    },
+                    yPrice: {
+                        type: "linear",
+                        position: "left",
+                        title: {
+                            display: true,
+                            text: "Closing Price",
+                        },
+                        grid: {
+                            drawOnChartArea: false
+                        }
+                    }
                 }
             }
-        }
-    });
+        });
+    }
+    catch (error) {
+        errorChart(ctx)
+    }
+
+    const ctx2 = document.getElementById("control-year-chart").getContext("2d");
+
+    try {
+        new Chart(ctx2, {
+            type: "bar",
+            data: {
+                labels: {{ labels_control|safe }},
+                datasets: [
+                    {
+                        type: "bar",
+                        label: "Precipitation (mm)",
+                        data: {{ prcp_control }},
+                        borderWidth: 2,
+                        yAxisID: "yWeather",
+                    },
+                    {
+                        type: "line",
+                        label: "Average Temperature (C)",
+                        data: {{ temp_control }},
+                        borderWidth: 2,
+                        yAxisID: "yWeather",
+                    },
+                    {
+                        type: "line",
+                        label: "Closing Price",
+                        data: {{ close_control }},
+                        borderWidth: 2,
+                        yAxisID: "yPrice",
+                    }
+                ]
+            },
+            options: {
+                plugins: {
+                    title: {
+                        display: true,
+                        text: {{ title_control|safe }},
+                        font: {
+                            size: 18,
+                        }
+                    },
+                    zoom: {
+                        pan: {
+                            enabled: true,
+                            mode: "x",
+                        },
+                        zoom: {
+                            wheel: {
+                                enabled: true,
+                            },
+                            pinch: {
+                                enabled: true,
+                            },
+                            mode: "x",
+                        },
+                        limits: {
+                            x: {
+                                min: "original",
+                                max: "original",
+                            },
+                        },
+                    },
+                    annotation: {
+                        annotations: {
+                            planting: {
+                                type: "box",
+                                xMin: {{ planting_periods|safe }}[8],
+                                xMax: {{ planting_periods|safe }}[9],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(100, 100, 100, 0.15)',
+                                label: {
+                                    display: true,
+                                    content: "Planting",
+                                    yAdjust: -15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
+                                borderWidth: 0,
+                            },
+                            growth: {
+                                type: "box",
+                                xMin: {{ growth_periods|safe }}[8],
+                                xMax: {{ growth_periods|safe }}[9],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(255, 255, 0, 0.15)',
+                                label: {
+                                    display: true,
+                                    content: "Growth",
+                                    yAdjust: 15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
+                                borderWidth: 0,
+                            },
+                            pollination: {
+                                type: "box",
+                                xMin: {{ pollination_periods|safe }}[8],
+                                xMax: {{ pollination_periods|safe }}[9],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(247, 141, 167, 0.3)',
+                                label: {
+                                    display: true,
+                                    content: "Pollination",
+                                    yAdjust: -15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
+                                borderWidth: 0,
+                            },
+                            fill: {
+                                type: "box",
+                                xMin: {{ fill_periods|safe }}[8],
+                                xMax: {{ fill_periods|safe }}[9],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(165, 42, 42, 0.15)',
+                                label: {
+                                    display: true,
+                                    content: "Grain Fill",
+                                    yAdjust: 15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
+                                borderWidth: 0,
+                            },
+                            harvest: {
+                                type: "box",
+                                xMin: {{ harvest_periods|safe }}[8],
+                                xMax: {{ harvest_periods|safe }}[9],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(157, 0, 255, 0.1)',
+                                label: {
+                                    display: true,
+                                    content: "Harvest",
+                                    yAdjust: -15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
+                                borderWidth: 0,
+                            },
+                        }
+                    }
+                },
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: "index",
+                    intersect: false,
+                },
+                scales: {
+                    x: {
+                        type: "time",
+                    },
+                    yWeather: {
+                        type: "linear",
+                        position: "right",
+                        title: {
+                            display: true,
+                            text: "Temperature (C) / Precipitation (mm)",
+                        }
+                    },
+                    yPrice: {
+                        type: "linear",
+                        position: "left",
+                        title: {
+                            display: true,
+                            text: "Closing Price",
+                        },
+                        grid: {
+                            drawOnChartArea: false
+                        }
+                    }
+                }
+            }
+        });
+    }
+    catch (error) {
+        errorChart(ctx2);
+    }
+
+    const ctx3 = document.getElementById("variable-chart").getContext("2d");
+
+    try {
+        new Chart(ctx3, {
+            type: "bar",
+            data: {
+                labels: {{ labels_var|safe }},
+                datasets: [
+                    {
+                        type: {{ var_data_type|safe }},
+                        label: {{ var_data_label_1|safe}},
+                        data: {{ var_data_1 }},
+                        borderWidth: 2,
+                        yAxisID: "yWeather",
+                        borderColor: {{ var_data_border_color_1|safe }},
+                        backgroundColor: {{ var_data_background_color_1|safe }},
+                    },
+                    {
+                        type: "line",
+                        label: {{ var_data_label_2|safe}},
+                        data: {{ var_data_2 }},
+                        borderWidth: 2,
+                        yAxisID: "yWeather",
+                        borderColor: {{ var_data_border_color_2|safe }},
+                        backgroundColor: {{ var_data_background_color_2|safe }},
+                    },
+                    {
+                        type: "line",
+                        label: "Closing Price",
+                        data: {{ close_var }},
+                        borderWidth: 2,
+                        yAxisID: "yPrice",
+                        borderColor: "rgba(255, 153, 0, 0.8)",
+                        backgroundColor: "rgba(255, 153, 0, 0.25)",
+                    }
+                ]
+            },
+            options: {
+                plugins: {
+                    title: {
+                        display: true,
+                        text: {{ title_var|safe }},
+                        font: {
+                            size: 18,
+                        }
+                    },
+                    zoom: {
+                        pan: {
+                            enabled: true,
+                            mode: "x",
+                        },
+                        zoom: {
+                            wheel: {
+                                enabled: true,
+                            },
+                            pinch: {
+                                enabled: true,
+                            },
+                            mode: "x",
+                        },
+                        limits: {
+                            x: {
+                                min: "original",
+                                max: "original",
+                            },
+                        },
+                    },
+                    annotation: {
+                        annotations: {
+                            planting: {
+                                type: "box",
+                                xMin: {{ planting_periods|safe }}[6],
+                                xMax: {{ planting_periods|safe }}[7],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(100, 100, 100, 0.15)',
+                                label: {
+                                    display: true,
+                                    content: "Planting",
+                                    yAdjust: -15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
+                                borderWidth: 0,
+                            },
+                            growth: {
+                                type: "box",
+                                xMin: {{ growth_periods|safe }}[6],
+                                xMax: {{ growth_periods|safe }}[7],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(255, 255, 0, 0.15)',
+                                label: {
+                                    display: true,
+                                    content: "Growth",
+                                    yAdjust: 15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
+                                borderWidth: 0,
+                            },
+                            pollination: {
+                                type: "box",
+                                xMin: {{ pollination_periods|safe }}[6],
+                                xMax: {{ pollination_periods|safe }}[7],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(247, 141, 167, 0.3)',
+                                label: {
+                                    display: true,
+                                    content: "Pollination",
+                                    yAdjust: -15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
+                                borderWidth: 0,
+                            },
+                            fill: {
+                                type: "box",
+                                xMin: {{ fill_periods|safe }}[6],
+                                xMax: {{ fill_periods|safe }}[7],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(165, 42, 42, 0.15)',
+                                label: {
+                                    display: true,
+                                    content: "Grain Fill",
+                                    yAdjust: 15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
+                                borderWidth: 0,
+                            },
+                            harvest: {
+                                type: "box",
+                                xMin: {{ harvest_periods|safe }}[6],
+                                xMax: {{ harvest_periods|safe }}[7],
+                                yScaleID: "y",
+                                backgroundColor: 'rgba(157, 0, 255, 0.1)',
+                                label: {
+                                    display: true,
+                                    content: "Harvest",
+                                    yAdjust: -15,
+                                    color: 'rgba(0, 0, 0, 0.5)',
+                                },
+                                borderWidth: 0,
+                            },
+                        }
+                    }
+                },
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: "index",
+                    intersect: false,
+                },
+                scales: {
+                    x: {
+                        type: "time",
+                    },
+                    yWeather: {
+                        type: "linear",
+                        position: "right",
+                        title: {
+                            display: true,
+                            text: {{ var_data_label_scale|safe }},
+                        }
+                    },
+                    yPrice: {
+                        type: "linear",
+                        position: "left",
+                        title: {
+                            display: true,
+                            text: "Closing Price",
+                        },
+                        grid: {
+                            drawOnChartArea: false
+                        }
+                    }
+                }
+            }
+        });
+    }
+    catch (error) {
+        errorChart(ctx3);
+    }
+
+    const ctx4 = document.getElementById("correlation-chart").getContext("2d");
+
+    try {
+        const scatterData = {{ var_corr }}.map((variable, i) => ({
+            x: variable,
+            y: {{ var_corr_close }}[i]
+        }));
+
+        const lineData = [
+            {x: {{x}}[0], y: {{y}}[0]},
+            {x: {{x}}[1], y: {{y}}[1]},
+        ]
+
+        new Chart(ctx4, {
+            type: "scatter",
+            data: {
+                datasets: [
+                    {
+                        label: {{ var_corr_label|safe }},
+                        data: scatterData,
+                        borderColor: {{ var_corr_border_color|safe }},
+                        backgroundColor: {{ var_corr_background_color|safe }},
+                    },
+                    {
+                        label: "Regression Line",
+                        data: lineData,
+                        type: "line",
+                        showLine: true,
+                        borderColor: "rgba(0, 0, 0, 0.4)",
+                        backgroundColor: "rgba(0, 0, 0, 0.25)",
+                    }
+                ]
+            },
+            options: {
+                plugins: {
+                    title: {
+                        display: true,
+                        text: {{ title_corr|safe }},
+                        font: {
+                            size: 18,
+                        }
+                    },
+                    subtitle: {
+                        display: true,
+                        text: "R: {{ rs.0 }}, R²: {{ rs.1 }}",
+                        font: {
+                            size: 14,
+                        }
+                    },
+                    zoom: {
+                        pan: {
+                            enabled: true,
+                            mode: "x",
+                        },
+                        zoom: {
+                            wheel: {
+                                enabled: true,
+                            },
+                            pinch: {
+                                enabled: true,
+                            },
+                            mode: "x",
+                        },
+                        limits: {
+                            x: {
+                                min: "original",
+                                max: "original",
+                            },
+                        },
+                    }
+                },
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: "index",
+                    intersect: false,
+                },
+                scales: {
+                    x: {
+                        type: "linear",
+                        title: {
+                            display: true,
+                            text: {{ var_corr_label_x|safe }},
+                        }
+                    },
+                    y: {
+                        type: "linear",
+                        title: {
+                            display: true,
+                            text: {{ var_corr_label_y|safe }},
+                        }
+                    }
+                }
+            }
+        });
+    }
+    catch (error) {
+        errorChart(ctx4);
+    }
+
+    const ctx5 = document.getElementById("output-chart").getContext("2d");
+
+    try {
+        const scatterData2 = {{ output_var }}.map((variable, i) => ({
+            x: variable,
+            y: {{ output_close }}[i]
+        }));
+
+        const lineData2 = {{ output_x_seg }}.map((variable, i) => ({
+            x: variable,
+            y: {{ output_y_seg }}[i]
+        }));
+
+        new Chart(ctx5, {
+            type: "scatter",
+            data: {
+                datasets: [
+                    {
+                        label: {{ var_corr_label|safe }},
+                        data: scatterData2,
+                        borderColor: {{ var_corr_border_color|safe }},
+                        backgroundColor: {{ var_corr_background_color|safe }},
+                        order: 1,
+                    },
+                    {
+                        label: "Regression Line",
+                        data: lineData2,
+                        type: "line",
+                        showLine: true,
+                        borderColor: "rgba(0, 0, 0, 0.4)",
+                        backgroundColor: "rgba(0, 0, 0, 0.25)",
+                        order: 0,
+                    }
+                ]
+            },
+            options: {
+                plugins: {
+                    title: {
+                        display: true,
+                        text: {{ output_title|safe }},
+                        font: {
+                            size: 18,
+                        },
+                    },
+                    subtitle: {
+                        display: true,
+                        text: {{ output_subtitle|safe }},
+                        font: {
+                            size: 14,
+                        }
+                    },
+                    annotation: {
+                        annotations: {
+                            lowBound: {
+                                type: "box",
+                                xMin: {{ output_low_bound }}[0],
+                                xMax: {{ output_low_bound }}[1],
+                                backgroundColor: 'rgba(255, 0, 0, 0.1)',
+                                label: {
+                                    display: true,
+                                    content: "Low " + {{ output_var_name|safe }},
+                                    position: "start",
+                                    textAlign: "center",
+                                },
+                            },
+                            lowLabel: {
+                                type: "box",
+                                display: true,
+                                xMin: {{ output_low_bound }}[0],
+                                xMax: {{ output_low_bound }}[1],
+                                yMin: {{ output_top_10_threshold }},
+                                backgroundColor: 'rgba(0, 0, 0, 0)',
+                                borderWidth: 0,
+                                label: {
+                                    display: false,
+                                    position: "end",
+                                    content: ["Top10% Points: {{ output_top_10_low_obs }}%", "Top10% Total: {{ output_top_10_low_pct }}%"]
+                                },
+                                enter({element}, event) {
+                                    element.label.options.display = true;
+                                    return true;
+                                },
+                                leave({element}, event) {
+                                    element.label.options.display = false;
+                                    return true;
+                                }
+                            },
+                            normalBound: {
+                                type: "box",
+                                xMin: {{ output_normal_bound }}[0],
+                                xMax: {{ output_normal_bound }}[1],
+                                backgroundColor: 'rgba(41, 195, 0, 0.1)',
+                                label: {
+                                    display: true,
+                                    content: "Normal " + {{ output_var_name|safe }},
+                                    position: "start",
+                                    textAlign: "center",
+                                    yAdjust: 15,
+                                },
+                            },
+                            highBound: {
+                                type: "box",
+                                xMin: {{ output_high_bound }}[0],
+                                xMax: {{ output_high_bound }}[1],
+                                backgroundColor: 'rgba(157, 0, 255, 0.1)',
+                                label: {
+                                    display: true,
+                                    content: "High " + {{ output_var_name|safe }},
+                                    position: "start",
+                                    textAlign: "center",
+                                },
+                            },
+                            lowMean: {
+                                type: "line",
+                                xMin: {{ output_low_bound }}[0],
+                                xMax: {{ output_low_bound }}[1],
+                                yMin: {{ output_low_mean }},
+                                yMax: {{ output_low_mean }},
+                                borderDash: [10, 20],
+                                borderColor: "rgba(118, 31, 23, 1)",
+                                label: {
+                                    display: false,
+                                    backgroundColor: 'rgba(255, 0, 0, 1)',
+                                    borderWidth: 0,
+                                    yAdjust: -10,
+                                    color: '#000',
+                                    content: "Mean: {{ output_low_mean }}%",
+                                },
+                                enter({element}, event) {
+                                    element.label.options.display = true;
+                                    return true;
+                                },
+                                leave({element}, event) {
+                                    element.label.options.display = false;
+                                    return true;
+                                }
+                            },
+                            normalMean: {
+                                type: "line",
+                                xMin: {{ output_normal_bound }}[0],
+                                xMax: {{ output_normal_bound }}[1],
+                                yMin: {{ output_normal_mean }},
+                                yMax: {{ output_normal_mean }},
+                                borderDash: [10, 20],
+                                borderColor: "rgba(1, 50, 32, 1)",
+                                label: {
+                                    display: false,
+                                    backgroundColor: 'rgba(0,255,0,1)',
+                                    borderWidth: 0,
+                                    yAdjust: -10,
+                                    color: '#000',
+                                    content: "Mean: {{ output_normal_mean }}%",
+                                },
+                                enter({element}, event) {
+                                    element.label.options.display = true;
+                                    return true;
+                                },
+                                leave({element}, event) {
+                                    element.label.options.display = false;
+                                    return true;
+                                }
+                            },
+                            highMean: {
+                                type: "line",
+                                xMin: {{ output_high_bound }}[0],
+                                xMax: {{ output_high_bound }}[1],
+                                yMin: {{ output_high_mean }},
+                                yMax: {{ output_high_mean }},
+                                borderDash: [10, 20],
+                                borderColor: "rgba(170, 0, 255, 1)",
+                                label: {
+                                    display: false,
+                                    backgroundColor: 'rgba(170, 0, 255, 1)',
+                                    borderWidth: 0,
+                                    yAdjust: -10,
+                                    color: '#000',
+                                    content: "Mean: {{ output_high_mean }}%",
+                                },
+                                enter({element}, event) {
+                                    element.label.options.display = true;
+                                    return true;
+                                },
+                                leave({element}, event) {
+                                    element.label.options.display = false;
+                                    return true;
+                                }
+                            },
+                            totalMean: {
+                                type: "line",
+                                yMin: {{ output_total_mean }},
+                                yMax: {{ output_total_mean }},
+                                borderDash: [2, 5],
+                                label: {
+                                    display: true,
+                                    backgroundColor: 'rgba(0,0,0,0)',
+                                    borderWidth: 0,
+                                    yAdjust: -10,
+                                    color: '#000',
+                                    content: "Mean: {{ output_total_mean }}%",
+                                },
+                            },
+                            top10Threshold: {
+                                type: "line",
+                                yMin: {{ output_top_10_threshold }},
+                                yMax: {{ output_top_10_threshold }},
+                                borderDash: [2, 5],
+                                label: {
+                                    display: true,
+                                    backgroundColor: 'rgba(0,0,0,0)',
+                                    borderWidth: 0,
+                                    yAdjust: -10,
+                                    color: '#000',
+                                    content: "90th Percentile / Top 10%: {{ output_top_10_threshold }}%",
+                                },
+                            }
+                        }
+                    },
+                    zoom: {
+                        pan: {
+                            enabled: true,
+                            mode: "x",
+                        },
+                        zoom: {
+                            wheel: {
+                                enabled: true,
+                            },
+                            pinch: {
+                                enabled: true,
+                            },
+                            mode: "x",
+                        },
+                        limits: {
+                            x: {
+                                min: "original",
+                                max: "original",
+                            },
+                        },
+                    }
+                },
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: "index",
+                    intersect: false,
+                },
+                scales: {
+                    x: {
+                        type: "linear",
+                        title: {
+                            display: true,
+                            text: {{ var_corr_label_x|safe }},
+                            color: "#000000",
+                        },
+                    },
+                    y: {
+                        type: "linear",
+                        title: {
+                            display: true,
+                            text: "Forward Return to Post-Harvest Average (%)",
+                        },
+                    }
+                }
+            }
+        });
+    }
+    catch (error) {
+        errorChart(ctx5);
+    }
 
     const ctxEnergy = document.getElementById("energy-time-chart").getContext("2d");
 
-    new Chart(ctxEnergy, {
-        type: "line",
-        data: {
-            labels: {{ energy_labels|safe }},
-            datasets: [
-                {
-                    label: "{{ commodity_name }} Closing Price",
-                    data: {{ energy_ag_close }},
-                    borderWidth: 2,
-                    yAxisID: "yAg",
-                    borderColor: "rgba(255, 153, 0, 0.8)",
-                    backgroundColor: "rgba(255, 153, 0, 0.25)",
-                },
-                {
-                    label: {{ energy_label|safe }} + " Closing Price",
-                    data: {{ energy_close }},
-                    borderWidth: 2,
-                    yAxisID: "yEnergy",
-                    borderColor: {{ energy_border_color|safe }},
-                    backgroundColor: {{ energy_background_color|safe }},
-                }
-            ]
-        },
-        options: {
-            plugins: {
-                title: {
-                    display: true,
-                    text: {{ energy_title|safe }},
-                    font: { size: 18 }
-                },
-                zoom: {
-                    pan: { enabled: true, mode: "x" },
-                    zoom: {
-                        wheel: { enabled: true },
-                        pinch: { enabled: true },
-                        mode: "x",
+    try {
+        new Chart(ctxEnergy, {
+            type: "line",
+            data: {
+                labels: {{ energy_labels|safe }},
+                datasets: [
+                    {
+                        label: "{{ commodity_name }} Closing Price",
+                        data: {{ energy_ag_close }},
+                        borderWidth: 2,
+                        yAxisID: "yAg",
+                        borderColor: "rgba(255, 153, 0, 0.8)",
+                        backgroundColor: "rgba(255, 153, 0, 0.25)",
                     },
-                    limits: { x: { min: "original", max: "original" } },
-                }
+                    {
+                        label: {{ energy_label|safe }} + " Closing Price",
+                        data: {{ energy_close }},
+                        borderWidth: 2,
+                        yAxisID: "yEnergy",
+                        borderColor: {{ energy_border_color|safe }},
+                        backgroundColor: {{ energy_background_color|safe }},
+                    }
+                ]
             },
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: { mode: "index", intersect: false },
-            scales: {
-                x: { type: "time" },
-                yAg: {
-                    type: "linear",
-                    position: "left",
-                    title: { display: true, text: "{{ commodity_name }} Price" },
+            options: {
+                plugins: {
+                    title: {
+                        display: true,
+                        text: {{ energy_title|safe }},
+                        font: { size: 18 }
+                    },
+                    zoom: {
+                        pan: { enabled: true, mode: "x" },
+                        zoom: {
+                            wheel: { enabled: true },
+                            pinch: { enabled: true },
+                            mode: "x",
+                        },
+                        limits: { x: { min: "original", max: "original" } },
+                    }
                 },
-                yEnergy: {
-                    type: "linear",
-                    position: "right",
-                    title: { display: true, text: {{ energy_label|safe }} + " Price" },
-                    grid: { drawOnChartArea: false },
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: "index", intersect: false },
+                scales: {
+                    x: { type: "time" },
+                    yAg: {
+                        type: "linear",
+                        position: "left",
+                        title: { display: true, text: "{{ commodity_name }} Price" },
+                    },
+                    yEnergy: {
+                        type: "linear",
+                        position: "right",
+                        title: { display: true, text: {{ energy_label|safe }} + " Price" },
+                        grid: { drawOnChartArea: false },
+                    }
                 }
             }
-        }
-    });
+        });
+    }
+    catch (error) {
+        errorChart(ctxEnergy);
+    }
 
     const ctxEnergyScatter = document.getElementById("energy-scatter-chart").getContext("2d");
 
-    const energyScatterData = {{ energy_close }}.map((e, i) => ({
-        x: e,
-        y: {{ energy_ag_close }}[i]
-    }));
+    try {
+        const energyScatterData = {{ energy_close }}.map((e, i) => ({
+            x: e,
+            y: {{ energy_ag_close }}[i]
+        }));
 
-    const energyLineData = [
-        { x: {{ energy_scatter_x }}[0], y: {{ energy_scatter_y }}[0] },
-        { x: {{ energy_scatter_x }}[1], y: {{ energy_scatter_y }}[1] },
-    ];
+        const energyLineData = [
+            { x: {{ energy_scatter_x }}[0], y: {{ energy_scatter_y }}[0] },
+            { x: {{ energy_scatter_x }}[1], y: {{ energy_scatter_y }}[1] },
+        ];
 
-    new Chart(ctxEnergyScatter, {
-        type: "scatter",
-        data: {
-            datasets: [
-                {
-                    label: "(" + {{ energy_label|safe }} + " Price, {{ commodity_name }} Price)",
-                    data: energyScatterData,
-                    borderColor: {{ energy_border_color|safe }},
-                    backgroundColor: {{ energy_background_color|safe }},
-                },
-                {
-                    label: "Regression Line",
-                    data: energyLineData,
-                    type: "line",
-                    showLine: true,
-                    borderColor: "rgba(0, 0, 0, 0.4)",
-                    backgroundColor: "rgba(0, 0, 0, 0.25)",
-                }
-            ]
-        },
-        options: {
-            plugins: {
-                title: {
-                    display: true,
-                    text: {{ energy_corr_title|safe }},
-                    font: { size: 18 }
-                },
-                subtitle: {
-                    display: true,
-                    text: "R: {{ energy_r }}, R²: {{ energy_r2 }}",
-                    font: { size: 14 }
-                },
-                zoom: {
-                    pan: { enabled: true, mode: "x" },
-                    zoom: {
-                        wheel: { enabled: true },
-                        pinch: { enabled: true },
-                        mode: "x",
+        new Chart(ctxEnergyScatter, {
+            type: "scatter",
+            data: {
+                datasets: [
+                    {
+                        label: "(" + {{ energy_label|safe }} + " Price, {{ commodity_name }} Price)",
+                        data: energyScatterData,
+                        borderColor: {{ energy_border_color|safe }},
+                        backgroundColor: {{ energy_background_color|safe }},
                     },
-                    limits: { x: { min: "original", max: "original" } },
-                }
+                    {
+                        label: "Regression Line",
+                        data: energyLineData,
+                        type: "line",
+                        showLine: true,
+                        borderColor: "rgba(0, 0, 0, 0.4)",
+                        backgroundColor: "rgba(0, 0, 0, 0.25)",
+                    }
+                ]
             },
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: { mode: "index", intersect: false },
-            scales: {
-                x: {
-                    type: "linear",
-                    title: { display: true, text: {{ energy_label|safe }} + " Closing Price" }
+            options: {
+                plugins: {
+                    title: {
+                        display: true,
+                        text: {{ energy_corr_title|safe }},
+                        font: { size: 18 }
+                    },
+                    subtitle: {
+                        display: true,
+                        text: "R: {{ energy_r }}, R²: {{ energy_r2 }}",
+                        font: { size: 14 }
+                    },
+                    zoom: {
+                        pan: { enabled: true, mode: "x" },
+                        zoom: {
+                            wheel: { enabled: true },
+                            pinch: { enabled: true },
+                            mode: "x",
+                        },
+                        limits: { x: { min: "original", max: "original" } },
+                    }
                 },
-                y: {
-                    type: "linear",
-                    title: { display: true, text: "{{ commodity_name }} Closing Price" }
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: "index", intersect: false },
+                scales: {
+                    x: {
+                        type: "linear",
+                        title: { display: true, text: {{ energy_label|safe }} + " Closing Price" }
+                    },
+                    y: {
+                        type: "linear",
+                        title: { display: true, text: "{{ commodity_name }} Closing Price" }
+                    }
                 }
             }
-        }
-    });
+        });
+    }
+    catch (error) {
+        errorChart(ctxEnergyScatter);
+    }    
+
+    function errorChart(ctxError) {
+        new Chart(ctxError, {
+            type: 'bar', // can be any type
+            data: {
+                labels: [0], // show error message as label
+                datasets: [{
+                    label: '',
+                    data: [1], // dummy data
+                    backgroundColor: 'rgba(255, 0, 0, 0.5)'
+                }]
+            },
+            options: {
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { enabled: false },
+                    title: {
+                        display: true,
+                        text: 'Error Loading Data',
+                        font: {
+                            size: 18,
+                        }
+                    }
+                },
+                scales: {
+                    x: { display: true },
+                    y: { display: true, min: 0, max: 1 }
+                },
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+    }
 </script>
 <script src="{% static 'js/save-search.js' %}"></script>
 <script src="{% static 'js/data.js' %}"></script>
