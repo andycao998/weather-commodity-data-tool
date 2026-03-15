@@ -76,7 +76,7 @@ def fetch_data(request):
     shown_df, corr_df, x1, y1, x2, y2, r, r2 = get_selected_variable_data(central_df, daily_df, name, year, location, variable, stage)
     dataset_1, dataset_2, shown_title, var_data_type, var_data_label_1, var_data_label_2, var_data_label_scale, var_data_border_color_1, var_data_background_color_1, var_data_border_color_2, var_data_background_color_2, corr_title, var_corr, var_corr_label, var_corr_label_x, var_corr_label_y, var_corr_border_color, var_corr_background_color = get_selected_variable_labels(name, year, start, end, variable)
     
-    output_df, output_title, output_variable_name, xs, ys, low_bound, normal_bound, high_bound, low_mean, normal_mean, high_mean, total_mean, top_10_threshold, top_10_low_obs, top_10_low_pct = predictor(request)
+    output_df, output_title, output_variable_name, xs, ys, low_bound, normal_bound, high_bound, low_mean, normal_mean, high_mean, total_mean, top_10_threshold, top_10_low_obs, top_10_low_pct, subtitle = predictor(request)
 
     # Highlight date ranges on the charts corresponding to crop-specific growth stages
     planting_periods = get_annotation_periods('planting', name, start.year, year, control_start.year)
@@ -154,6 +154,7 @@ def fetch_data(request):
         'output_top_10_threshold': top_10_threshold,
         'output_top_10_low_obs': top_10_low_obs,
         'output_top_10_low_pct': top_10_low_pct,
+        'output_subtitle': json.dumps(subtitle),
         'energy_selected': energy_ticker,
         'energy_title': json.dumps(f'{name.title()} vs. {energy_names.get(energy_ticker, energy_ticker)} ({start.year}-{end.year})'),
         'energy_labels': json.dumps(energy_df.index.strftime('%Y-%m-%d').tolist()) if not energy_df.empty else json.dumps([]),
@@ -249,7 +250,7 @@ def join_weather_commodity_data(weather_df, commodity):
     weekly_df = weekly_df.round(2)
     weekly_df = weekly_df.bfill()
     weekly_df = weekly_df.ffill()
-    
+
     return weekly_df, combined_df
 
 def get_selected_variable_data(central_df, daily_df, name, year, location, variable='prcp', stage='pollination'):
@@ -565,7 +566,7 @@ def calculate_corr_values(x, y):
 def calculate_heat_stress(commodity_name, df):
     stress_temp = 30
     if commodity_name == 'corn':
-        stress_temp = 35 # 35 degrees C = 95 degrees F
+        stress_temp = 32 # 32 degrees C = 90 degrees F
     elif commodity_name == 'wheat':
         stress_temp = 30 # 30 degrees C = 86 degrees F
     elif commodity_name == 'oats':
@@ -574,8 +575,8 @@ def calculate_heat_stress(commodity_name, df):
         stress_temp = 35 # 35 degrees C = 95 degrees F
 
     # Heat stress = number of degrees above the threshold temperature, with a 2 degree buffer where stress is half as impactful (so there is more data - anywhere from 30-35 C is considered some level of stress anyways)
-    df['h_stress'] = np.where(df['tmax'] >= stress_temp, 
-                              df['tmax'] - stress_temp, 
+    df['h_stress'] = np.where(df['tmax'] > stress_temp, 
+                              (df['tmax'] - stress_temp) + 1, 
                               np.where(df['tmax'] >= (stress_temp - 2), 
                                        0.5 * (df['tmax'] - (stress_temp - 2)), 
                                        0))
@@ -671,6 +672,40 @@ def get_harvest_period(commodity_name, year):
     elif commodity_name == 'cotton':
         return [date(year, 9, 15), date(year, 10, 31)]
 
+def correlate_precipitation_prct(df, name, end, stage='pollination'):
+    prcp_df = df[['prcp', 'close']]
+    prcp_df = prcp_df.bfill()
+    prcp_df['prcp'] = prcp_df['prcp'].rolling(window=7).sum() # Rolling 7-day total precipitation
+
+    post_harvest_df = df[(df.index.month == end.month + 1) & (df.index.day >= max(1, end.day - 14)) & (df.index.day <= end.day)]
+    post_harvest_price = post_harvest_df.groupby(post_harvest_df.index.year)['close'].mean()
+    prcp_df['year'] = prcp_df.index.year
+    prcp_df = prcp_df.join(post_harvest_price.rename('post_harvest_price'), on='year')
+    prcp_df['close'] = ((prcp_df['post_harvest_price'] - prcp_df['close']) / prcp_df['close']) * 100
+    
+    prcp_df = segment_by_stage(name, prcp_df, stage)
+    prcp_df['prcp'] = prcp_df['prcp'].fillna(0)
+
+    return prcp_df
+
+def correlate_heat_stress_prct(df, name, end, stage='pollination'):
+    calculate_heat_stress(name, df)
+    print(df[date(2012, 8, 1):date(2012, 8, 31)])
+    h_stress_df = df[['h_stress', 'close']]
+    h_stress_df = h_stress_df.bfill()
+    h_stress_df['h_stress'] = h_stress_df['h_stress'].rolling(window=7).sum()
+
+    post_harvest_df = df[(df.index.month == end.month + 1) & (df.index.day >= max(1, end.day - 14)) & (df.index.day <= end.day)]
+    post_harvest_price = post_harvest_df.groupby(post_harvest_df.index.year)['close'].mean()
+    h_stress_df['year'] = h_stress_df.index.year
+    h_stress_df = h_stress_df.join(post_harvest_price.rename('post_harvest_price'), on='year')
+    h_stress_df['close'] = (h_stress_df['post_harvest_price'] - h_stress_df['close']) / h_stress_df['close'] * 100
+
+    h_stress_df = segment_by_stage(name, h_stress_df, stage)
+    h_stress_df['h_stress'] = h_stress_df['h_stress'].fillna(0)
+
+    return h_stress_df
+
 def predictor(request):
     name = request.GET.get('commodity', 'corn').lower()
     stage = request.GET.get('stage', 'pollination')
@@ -697,6 +732,8 @@ def predictor(request):
         # 'gdd': 'Growing Degree Days',
     }
 
+    _, end_harvest = get_harvest_period(name, 2000)
+
     try:
         df = pd.read_csv(f'historical_search_app/static/save_data/{name}_{stage}_{variable}_agg.csv')
     except FileNotFoundError:
@@ -707,58 +744,63 @@ def predictor(request):
 
         _, daily_df = join_weather_commodity_data(df, cmd_ticker)
         if variable == 'prcp':
-            corr_df = correlate_precipitation(daily_df, name, stage)
+            # corr_df = correlate_precipitation(daily_df, name, stage, prct)
+            df = correlate_precipitation_prct(daily_df, name, end_harvest, stage)
         elif variable == 'h_stress':
-            corr_df = correlate_heat_stress(daily_df, name, stage)
+            df = correlate_heat_stress_prct(daily_df, name, end_harvest, stage)
 
-        df = corr_df[0]
+        # df = corr_df[0]
         df.to_csv(f'historical_search_app/static/save_data/{name}_{stage}_{variable}_agg.csv')
 
     # print(df)
+    # df['date'] = pd.to_datetime(df['date'])
+    if 'date' in df.columns:
+        df.index = pd.to_datetime(df['date'])
+    df = df[(df.index.year >= 2015) & (df.index.year <= 2025)]
     x = df[variable].values
     y = df['close'].values
 
     breaks = {
-        'corn-planting-prcp': [min(x), 12.7, 29.2, 66, max(x)],
+        'corn-planting-prcp': [min(x), 12.7, max(x)],
         'corn-growth-prcp': [min(x), 12.7, 29.2, 66, max(x)],
-        'corn-pollination-prcp': [min(x), 12.7, 29.2, 66, max(x)],
-        'corn-fill-prcp': [min(x), 20, 66, max(x)],
-        'corn-harvest-prcp': [min(x), 29.2, 55, max(x)],
+        'corn-pollination-prcp': [min(x), max(x)],
+        'corn-fill-prcp': [min(x), max(x)],
+        'corn-harvest-prcp': [min(x), max(x)],
         'corn-planting-h_stress': [min(x), 2, 5, max(x)],
-        'corn-growth-h_stress': [min(x), 2, 5, max(x)],
+        'corn-growth-h_stress': [min(x), max(x)],
         'corn-pollination-h_stress': [min(x), 2, 5, max(x)],
         'corn-fill-h_stress': [min(x), 2, 5, max(x)],
         'corn-harvest-h_stress': [min(x), 2, 5, max(x)],
-        'wheat-planting-prcp': [min(x), 5, 29.2, 66, max(x)],
-        'wheat-growth-prcp': [min(x), 5, 29.2, 66, max(x)],
-        'wheat-pollination-prcp': [min(x), 5, 29.2, 66, max(x)],
-        'wheat-fill-prcp': [min(x), 5, 29.2, 66, max(x)],
-        'wheat-harvest-prcp': [min(x), 5, 29.2, 66, max(x)],
+        'wheat-planting-prcp': [min(x), max(x)],
+        'wheat-growth-prcp': [min(x), 5, 26, max(x)],
+        'wheat-pollination-prcp': [min(x), 5, 29.2, max(x)],
+        'wheat-fill-prcp': [min(x), 5, 29.2, max(x)],
+        'wheat-harvest-prcp': [min(x), 29.2, max(x)],
         'wheat-planting-h_stress': [min(x), 2, 5, max(x)],
         'wheat-growth-h_stress': [min(x), 2, 5, max(x)],
-        'wheat-pollination-h_stress': [min(x), 2, 5, max(x)],
-        'wheat-fill-h_stress': [min(x), 2, 5, max(x)],
+        'wheat-pollination-h_stress': [min(x), 4, max(x)],
+        'wheat-fill-h_stress': [min(x), 5, max(x)],
         'wheat-harvest-h_stress': [min(x), 2, 5, max(x)],
-        'cotton-planting-prcp': [min(x), 5, 29.2, 66, max(x)],
-        'cotton-growth-prcp': [min(x), 5, 29.2, 66, max(x)],
-        'cotton-pollination-prcp': [min(x), 11, 42, max(x)],
-        'cotton-fill-prcp': [min(x), 12.7, 50, max(x)],
-        'cotton-harvest-prcp': [min(x), 12, 29.2, 66, max(x)],
-        'cotton-planting-h_stress': [min(x), 2, 5, max(x)],
-        'cotton-growth-h_stress': [min(x), 2, 5, max(x)],
-        'cotton-pollination-h_stress': [min(x), 2, 5, max(x)],
-        'cotton-fill-h_stress': [min(x), 2, 5, max(x)],
-        'cotton-harvest-h_stress': [min(x), 2, 5, max(x)],
-        'oats-planting-prcp': [min(x), 5, 29.2, 66, max(x)],
-        'oats-growth-prcp': [min(x), 5, 29.2, 66, max(x)],
-        'oats-pollination-prcp': [min(x), 11, 42, max(x)],
-        'oats-fill-prcp': [min(x), 12.7, 50, max(x)],
-        'oats-harvest-prcp': [min(x), 12, 29.2, 66, max(x)],
+        'cotton-planting-prcp': [min(x), 20, max(x)],
+        'cotton-growth-prcp': [min(x), 40, max(x)],
+        'cotton-pollination-prcp': [min(x), 25.9, max(x)],
+        'cotton-fill-prcp': [min(x), 28, max(x)],
+        'cotton-harvest-prcp': [min(x), 29.2, max(x)],
+        'cotton-planting-h_stress': [min(x), 2, max(x)],
+        'cotton-growth-h_stress': [min(x), max(x)],
+        'cotton-pollination-h_stress': [min(x), 23, max(x)],
+        'cotton-fill-h_stress': [min(x), 5, max(x)],
+        'cotton-harvest-h_stress': [min(x), max(x)],
+        'oats-planting-prcp': [min(x), max(x)],
+        'oats-growth-prcp': [min(x), max(x)],
+        'oats-pollination-prcp': [min(x), 42, max(x)],
+        'oats-fill-prcp': [min(x), 50, max(x)],
+        'oats-harvest-prcp': [min(x), max(x)],
         'oats-planting-h_stress': [min(x), 2, 5, max(x)],
-        'oats-growth-h_stress': [min(x), 2, 5, max(x)],
-        'oats-pollination-h_stress': [min(x), 2, 5, max(x)],
-        'oats-fill-h_stress': [min(x), 3, 5, max(x)],
-        'oats-harvest-h_stress': [min(x), 2, 5, max(x)],
+        'oats-growth-h_stress': [min(x), 4, max(x)],
+        'oats-pollination-h_stress': [min(x), 4, max(x)],
+        'oats-fill-h_stress': [min(x), max(x)],
+        'oats-harvest-h_stress': [min(x), 5, max(x)],
     }
 
     ranges = {
@@ -827,6 +869,7 @@ def predictor(request):
     top_10_low_obs = round((len(top_10_low_var) / len(df[df[variable] <= low_bound[1]]) * 100), 2)
     top_10_low_pct = round((len(top_10_low_var) / len(df[(df['close'] >= top_10_threshold)]) * 100), 2)
 
-    title = variables.get(f'{variable}') + f' vs. {name.title()} (2000-2025)'
+    title = variables.get(f'{variable}') + f' vs. {name.title()} (2015-2025)'
+    subtitle = f'Seasonal Benchmark with {(end_harvest + pd.DateOffset(months=1)).strftime('%B')} Post-Harvest Average'
 
-    return df, title, variables.get(f'{variable}'), x_segments, y_segments, low_bound, normal_bound, high_bound, low_mean, normal_mean, high_mean, total_mean, top_10_threshold, top_10_low_obs, top_10_low_pct
+    return df, title, variables.get(f'{variable}'), x_segments, y_segments, low_bound, normal_bound, high_bound, low_mean, normal_mean, high_mean, total_mean, top_10_threshold, top_10_low_obs, top_10_low_pct, subtitle
