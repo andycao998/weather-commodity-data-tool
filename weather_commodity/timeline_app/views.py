@@ -13,7 +13,7 @@ import pandas as pd
 @login_required
 def timeline(request):
     # Get filters from URL
-    selected_commodity = request.GET.get('commodity', 'corn')
+    selected_commodity = request.GET.get('commodity', 'wheat')
     # selected_year = request.GET.get("year")
     start_year = request.GET.get('year_min', '2000')
     end_year = request.GET.get('year_max', '2025')
