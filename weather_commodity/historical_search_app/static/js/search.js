@@ -19,10 +19,24 @@ map.on('click', function(e) {
 
         const commodity = document.getElementById("commodity-input").value;
 
-        if (commodity === "") {
-            link.text = "Please select a commodity first"
+        if (commodity === "" || activeLayer === null) {
+            link.text = "Please select a commodity first";
+            return;
         }
-        else {
+
+        const point = turf.point([long, lat]);
+        let inPolygon = false;
+
+        activeLayer.eachLayer(function(layer) {
+            const geojson = layer.toGeoJSON();
+            console.log(geojson);
+
+            if (turf.booleanPointInPolygon(point, geojson)) {
+                inPolygon = true;
+            }
+        })
+
+        if (inPolygon) {
             const year1 = document.getElementById("year-input").value;
             const year2 = document.getElementById("compare-year-input").value;
             const variable = document.getElementById("variable-input").value;
@@ -36,6 +50,9 @@ map.on('click', function(e) {
             }
 
             link.href = url;
+        }
+        else {
+            link.text = "Please select a location within the active region"
         }
     })
 })
