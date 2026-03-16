@@ -12,13 +12,14 @@ Login
         <form style="height:40vh; border-radius: 10px; margin:10px; padding:15px; background-color:white; box-shadow:0px 1px 10px -5px; display: flex; flex-direction: column; justify-content: center; align-items: center; width: 30vw" action="/login/" method="post"> {% csrf_token %}
             <div style="display:flex; flex-direction: column; justify-content: start; align-items: start; ">
             {{ login_form.as_p }}
-            <div>
-            <div style="display:inline-flex; gap:1rem;">
-            <button style="background-color: #2196F3; color: white; padding: 10px 20px; border-radius: 6px; text-decoration: none; border: none;" type="submit">Login</button>
-            <a href="{% url 'reset_password' %}">
+            </div>
+            <div style="display: flex; align-items: center; margin: 10px;">
+            <!-- <div style="display:inline-flex; gap:1rem;"> -->
+                <button style="background-color: #2196F3; color: white; padding: 10px 20px; border-radius: 6px; text-decoration: none; border: none;" type="submit">Login</button>
+            <!-- <a href="{% url 'reset_password' %}">
                 <button style="background-color: #2196F3; color: white; padding: 10px 20px; border-radius: 6px; text-decoration: none; border: none;" type="button">Forgot Password</button>
-            </a>
-        </div>
+            </a> -->
+            </div>
         </form>
     </div>
 {% endblock %}
