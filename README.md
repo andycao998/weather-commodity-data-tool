@@ -1,8 +1,8 @@
-# CSC 394 - Team 2 Final Project - CropCast
+# Team 2 Final Project - CropCast
 
-## Hypothesis: 
+## Hypothesis 
 
-Educational/simulation tool where users can search by commodity (agricultural or energy-related) and input weather variables (precipitation, temps, etc.) to search for similar conditions in the past and see how commodity future prices reacted to the weather.  
+Educational tool where users can search by agricultural commodities and visualize how prices moved in relation to weather and crop growth stages.
 
 ## Tools and Languages
 
@@ -26,11 +26,10 @@ Educational/simulation tool where users can search by commodity (agricultural or
 
 Ensure Docker daemon is running in background first.
 
-1. `cd final-project-team-2`
-2. `docker compose up --build` (add `-d` flag to run in background detached mode)
-3. To manually query and pull speicifc commodity data run:
+1. `docker compose up --build` (add `-d` flag to run in background detached mode)
+2. To manually query and pull specifc commodity data (from Yahoo Finance) run:
    `docker compose exec weather_commodity python manage.py populate_commodity_data from_year_int_4_digits to_year_int_4_digits "commodity_ticker_string"` 
-5. visit `localhost:8001` in browser
+3. visit `localhost:8001` in browser
 
 ## Helpful Commands
 
